@@ -1,0 +1,15 @@
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name status.lab.local;
+
+    ssl_certificate     /etc/nginx/ssl/lab.local.crt;
+    ssl_certificate_key /etc/nginx/ssl/lab.local.key;
+
+    root /var/www/status;
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}

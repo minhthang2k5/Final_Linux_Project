@@ -8,3 +8,4 @@
 *.timer    text eol=lf
 *.rules    text eol=lf
 pg_hba.conf text eol=lf
+configs/nginx/* text eol=lf
