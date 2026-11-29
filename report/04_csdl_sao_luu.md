@@ -41,8 +41,12 @@ host    all       all       ::/0           reject
 
 > Lưu ý cho Người 3: vì `appuser` không có quyền `CREATE`, `init.sql` của app phải chạy bằng `postgres` (`sudo -u postgres psql -d appdb -f init.sql`), hoặc dùng luôn `configs/postgres/schema.sql`.
 
-📷 `images/n4_db-roles.png` — `\du`: `appuser` không có Superuser/Create role/Create DB; `\dp todos`: `appuser=arwd`.
-📷 `images/n4_db-listen.png` — `ss -tlnp | grep 5432` chỉ thấy `127.0.0.1:5432`; nội dung `pg_hba.conf` thực tế.
+![n4_db-roles](images/n4_db-roles.png)
+*`\du`: `appuser` không có Superuser/Create role/Create DB; `\dp todos`: `appuser=arwd`.*
+
+![n4_db-listen](images/n4_db-listen.png)
+*`ss -tlnp | grep 5432` chỉ thấy `127.0.0.1:5432`; nội dung `pg_hba.conf` thực tế.*
+
 
 ## 4.2 Sao lưu: `backup.sh`
 
@@ -64,11 +68,21 @@ Trình tự:
 
 **Xử lý lỗi**: `set -Eeuo pipefail` + `trap on_error ERR` + `trap cleanup EXIT`. Bất kỳ lệnh nào lỗi → xóa `.work.*`/`.part`, ghi log `/var/log/labtools/backup.log` kèm số dòng lỗi, gửi cảnh báo (msmtp, mất mạng thì mail local — `send_alert` của Người 5). Vì file chính thức chỉ xuất hiện ở bước 4, không bao giờ có bản backup dở dang mang tên hợp lệ.
 
-📷 `images/n4_backup-archive.png` — `backup.sh -h`, chạy backup, `tar -tzvf` thấy `manifest.txt SHA256SUMS db.sql web.tar`.
-📷 `images/n4_retention.png` — file giả `touch -d '8 days ago'` bị xóa, bản mới còn.
-📷 `images/n4_rsync-vm2.png` — `ls -lh /data/backup-recv` trên `backup01`.
-📷 `images/n4_disk-full.png` — BACKUP_DIR trên tmpfs 1 MiB: `cần ~117 MiB, còn 1 MiB`, `exit code = 4`, thư mục không có file backup nào, log + cảnh báo.
-📷 `images/n4_dump-fail.png` — `pg_dump` chết giữa chừng: `Backup THẤT BẠI ở dòng 142`, `exit code = 1`, số bản backup trước = sau, 0 file `.part`.
+![n4_backup-archive](images/n4_backup-archive.png)
+*`backup.sh -h`, chạy backup, `tar -tzvf` thấy `manifest.txt SHA256SUMS db.sql web.tar`.*
+
+![n4_retention](images/n4_retention.png)
+*file giả `touch -d '8 days ago'` bị xóa, bản mới còn.*
+
+![n4_rsync-vm2](images/n4_rsync-vm2.png)
+*`ls -lh /data/backup-recv` trên `backup01`.*
+
+![n4_disk-full](images/n4_disk-full.png)
+*BACKUP_DIR trên tmpfs 1 MiB: `cần ~117 MiB, còn 1 MiB`, `exit code = 4`, thư mục không có file backup nào, log + cảnh báo.*
+
+![n4_dump-fail](images/n4_dump-fail.png)
+*`pg_dump` chết giữa chừng: `Backup THẤT BẠI ở dòng 142`, `exit code = 1`, số bản backup trước = sau, 0 file `.part`.*
+
 
 ## 4.3 Lịch: systemd timer
 
@@ -76,7 +90,9 @@ Trình tự:
 
 Chọn timer thay vì cron vì: `Persistent=true` chạy bù nếu máy tắt lúc 02:00; `RequiresMountsFor=/data` không chạy khi đĩa phụ chưa mount; log có sẵn trong `journalctl -u labbackup`; `systemctl list-timers` cho biết lần chạy trước/sau.
 
-📷 `images/n4_timer.png` — `systemctl list-timers labbackup.timer`.
+![n4_timer](images/n4_timer.png)
+*`systemctl list-timers labbackup.timer`.*
+
 
 ## 4.4 Khôi phục: `restore.sh`
 
@@ -106,13 +122,19 @@ curl -sk https://app.lab.local/todos                             # 5. app thấy
 
 Hoặc chạy cả chuỗi 3 lần với 3 kiểu phá (DROP / TRUNCATE / DELETE): `sudo tests/n4_demo.sh restore`.
 
-📷 `images/n4_restore-db.png` — 3 lần liên tiếp: N → phá → restore → N, kèm `GET /todos`.
-📷 `images/n4_restore-web.png` — xóa `index.html` của status → `restore.sh -s web` → file trở lại.
-📷 `images/n4_restore-vm2.png` — `restore.sh -r`: lấy bản từ `backup01`, kiểm checksum, khôi phục.
+![n4_restore-db](images/n4_restore-db.png)
+*3 lần liên tiếp (DROP / TRUNCATE / DELETE): N → phá → restore → N, checksum nội dung khớp.*
+
+![n4_restore-web](images/n4_restore-web.png)
+*xóa `index.html` của status → `restore.sh -s web` → file trở lại.*
+
+![n4_restore-vm2](images/n4_restore-vm2.png)
+*`restore.sh -r`: lấy bản từ `backup01`, kiểm checksum, khôi phục.*
+
 
 ## 4.5 Kết quả kiểm thử
 
-`tests/n4_backup_restore_test.sh` chạy bằng root trên Ubuntu 22.04 + PostgreSQL 14, dựng một "VM2" giả (sshd tạm + user riêng) để kiểm cả rsync và restore từ xa. Kết quả: **89 PASS, 0 FAIL**, gồm:
+`tests/n4_backup_restore_test.sh` chạy bằng root trên **web01 thật** (Ubuntu 22.04.5 + PostgreSQL 14, import từ `web01-base.ova`) và trên WSL Ubuntu 22.04, dựng một "VM2" giả (sshd tạm + user riêng) để kiểm cả rsync và restore từ xa. Kết quả: **89 PASS, 0 FAIL**, gồm:
 
 | Nhóm | Kiểm tra |
 |---|---|
@@ -123,6 +145,9 @@ Hoặc chạy cả chuỗi 3 lần với 3 kiểu phá (DROP / TRUNCATE / DELETE
 | Khác | VM2 không tới được → mã 3, bản local còn; chạy chồng bị chặn bởi khóa |
 | Restore | từ chối file sai tên / sai checksum / hỏng gzip / thiếu-thừa file / không phải của backup.sh; 3 lần liên tiếp với DROP, TRUNCATE, DELETE+UPDATE+INSERT; mất cả DB; `db.sql` lỗi → ROLLBACK; restore web; restore từ VM2 |
 | Khác | `systemd-analyze verify` unit + timer; `shellcheck` sạch |
+
+![n4_test-pass](images/n4_test-pass.png)
+*Chạy trên web01: 89 PASS, 0 FAIL.*
 
 ## 4.6 Câu hỏi vấn đáp tự đặt
 
@@ -147,4 +172,6 @@ Hoặc chạy cả chuỗi 3 lần với 3 kiểu phá (DROP / TRUNCATE / DELETE
 | `n4_restore-web.png` | `web` |
 | `n4_restore-vm2.png` | `remote-restore` |
 
-Ảnh chụp trên `web01`/`backup01` sau khi ráp (Mục 4 của kế hoạch). Ghi chú: yêu cầu "dump lỗi do sai mật khẩu" không áp dụng nguyên văn vì `pg_dump` chạy bằng user `postgres` qua `peer` (không dùng mật khẩu, không lưu mật khẩu nào cho backup); thay vào đó đã kiểm `pg_dump` lỗi giữa chừng, dump cụt, DB không tồn tại và PostgreSQL tắt.
+| `n4_test-pass.png` | `sudo tests/n4_backup_restore_test.sh` |
+
+Môi trường chụp (29/11/2026): VM riêng của N4 import từ `web01-base.ova` + `backup01-base.ova`, Host-Only `192.168.56.10` / `.20`, `/data` là LV riêng. Phần của người khác dùng mock theo Mục 3 của kế hoạch: `/etc/labtools/labtools.conf` sinh từ `labtools.conf.example` (riêng `REMOTE_BACKUP_PORT=22` vì sshd của VM base chưa đổi sang 2222 — khi N1 gia cố xong chỉ cần đổi lại 2222), `/etc/labapp/app.env` mock với mật khẩu ngẫu nhiên, trang `index.html` giả cho `/var/www/status` và `/opt/app/public`, key `sysadmin@web01 → backup01`. Cảnh báo đi qua mail local (postfix) vì chưa cấu hình msmtp. Bước `GET /todos` sau restore sẽ chụp bổ sung khi app của N3 chạy trên web01. Ghi chú: yêu cầu "dump lỗi do sai mật khẩu" không áp dụng nguyên văn vì `pg_dump` chạy bằng user `postgres` qua `peer` (không dùng mật khẩu, không lưu mật khẩu nào cho backup); thay vào đó đã kiểm `pg_dump` lỗi giữa chừng, dump cụt, DB không tồn tại và PostgreSQL tắt.

@@ -202,29 +202,29 @@ Quy ước: 📷 = cần ảnh bằng chứng, 📄 = cần file thật có tron
 #### Checklist hoàn thành — Người 4
 
 ##### CSDL
-- [ ] DB `appdb`, role `appuser` — `\du` cho thấy **không phải superuser** 📷
-- [ ] `appuser` chỉ có quyền cần thiết trên bảng `todos` (không `CREATEDB`, không `CREATEROLE`)
-- [ ] `listen_addresses = 'localhost'` — `ss -tlnp | grep 5432` chỉ thấy `127.0.0.1:5432` 📷
-- [ ] `pg_hba.conf` chỉ cho phép local; cấu hình nằm trong `configs/postgres/` 📄
+- [x] DB `appdb`, role `appuser` — `\du` cho thấy **không phải superuser** 📷
+- [x] `appuser` chỉ có quyền cần thiết trên bảng `todos` (không `CREATEDB`, không `CREATEROLE`)
+- [x] `listen_addresses = 'localhost'` — `ss -tlnp | grep 5432` chỉ thấy `127.0.0.1:5432` 📷
+- [x] `pg_hba.conf` chỉ cho phép local; cấu hình nằm trong `configs/postgres/` 📄
 
 ##### Backup
-- [ ] `backup.sh -h` hiển thị trợ giúp; có `set -euo pipefail` và `trap ... ERR`
-- [ ] Tạo file `labbackup_YYYYmmdd_HHMMSS.tar.gz` — `tar -tzf` thấy `db.sql` + `web.tar` 📷
-- [ ] File được nén và có timestamp
-- [ ] **Retention**: tạo file giả cũ hơn 7 ngày (`touch -d '8 days ago'`), chạy backup → file cũ bị xóa, file mới còn 📷
-- [ ] **rsync** sang VM2: `ls /data/backup-recv` trên VM2 thấy file 📷
-- [ ] **Đĩa đầy**: giả lập thiếu chỗ → script không chạy, cảnh báo, thoát mã lỗi, không để file dở 📷
-- [ ] Dump lỗi (vd sai mật khẩu) → script **dừng và báo lỗi**, không tạo bản backup rỗng (kiểm `pipefail`)
-- [ ] Timer/cron 02:00 đã cài — `systemctl list-timers` hoặc `crontab -l` 📷📄
+- [x] `backup.sh -h` hiển thị trợ giúp; có `set -euo pipefail` và `trap ... ERR`
+- [x] Tạo file `labbackup_YYYYmmdd_HHMMSS.tar.gz` — `tar -tzf` thấy `db.sql` + `web.tar` 📷
+- [x] File được nén và có timestamp
+- [x] **Retention**: tạo file giả cũ hơn 7 ngày (`touch -d '8 days ago'`), chạy backup → file cũ bị xóa, file mới còn 📷
+- [x] **rsync** sang VM2: `ls /data/backup-recv` trên VM2 thấy file 📷
+- [x] **Đĩa đầy**: giả lập thiếu chỗ → script không chạy, cảnh báo, thoát mã lỗi, không để file dở 📷
+- [x] Dump lỗi (vd sai mật khẩu) → script **dừng và báo lỗi**, không tạo bản backup rỗng (kiểm `pipefail`)
+- [x] Timer/cron 02:00 đã cài — `systemctl list-timers` hoặc `crontab -l` 📷📄
 
 ##### Restore
-- [ ] `restore.sh -h` hoạt động; chỉ dùng bản do chính `backup.sh` tạo
-- [ ] Đếm dòng bảng `todos` **trước** khi xóa: `N` dòng
-- [ ] Xóa/hỏng dữ liệu (`DROP TABLE todos` hoặc `TRUNCATE`)
+- [x] `restore.sh -h` hoạt động; chỉ dùng bản do chính `backup.sh` tạo
+- [x] Đếm dòng bảng `todos` **trước** khi xóa: `N` dòng
+- [x] Xóa/hỏng dữ liệu (`DROP TABLE todos` hoặc `TRUNCATE`)
 - [ ] Chạy restore → số dòng quay về `N`, nội dung giống cũ, app `GET /todos` đúng 📷
-- [ ] **Restore thành công ≥3 lần liên tiếp** (không chỉ 1 lần may mắn)
-- [ ] Restore cả nội dung web (đã xóa `index.html` → khôi phục lại)
-- [ ] Restore từ bản **đã rsync sang VM2** cũng chạy được
+- [x] **Restore thành công ≥3 lần liên tiếp** (không chỉ 1 lần may mắn)
+- [x] Restore cả nội dung web (đã xóa `index.html` → khôi phục lại)
+- [x] Restore từ bản **đã rsync sang VM2** cũng chạy được
 
 ##### Hiểu để trả lời
 - [ ] Nếu 2 giờ sáng đĩa đầy thì script làm gì, ở dòng nào
