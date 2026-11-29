@@ -1,6 +1,7 @@
 # Bí mật — TUYỆT ĐỐI không commit
 *.key
 *.pem
+*.crt
 *.env
 !*.env.example
 labtools.conf
