@@ -1,0 +1,14 @@
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), disabled (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+2222/tcp                   ALLOW IN    Anywhere                   # SSH quan tri
+80/tcp                     ALLOW IN    Anywhere                   # HTTP - chuyen huong 301 sang HTTPS
+443/tcp                    ALLOW IN    Anywhere                   # HTTPS - app va status
+2222/tcp (v6)              ALLOW IN    Anywhere (v6)              # SSH quan tri
+80/tcp (v6)                ALLOW IN    Anywhere (v6)              # HTTP - chuyen huong 301 sang HTTPS
+443/tcp (v6)               ALLOW IN    Anywhere (v6)              # HTTPS - app va status
+

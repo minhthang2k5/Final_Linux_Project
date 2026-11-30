@@ -1,0 +1,3 @@
+# Người 1 - theo dõi tệp tài khoản và mật khẩu
+-w /etc/passwd -p rwa -k identity
+-w /etc/shadow -p rwa -k identity
