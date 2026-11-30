@@ -356,7 +356,7 @@ VM tích hợp N5 ngày 30/11/2026 có các kết quả:
 - Menu gọi restore của N4: Todo từ 0 lên 5 dòng, checksum DB và hai thư mục web khớp; so sánh dữ liệu trước/sau và healthcheck đều mã 0.
 - Cú pháp và ShellCheck toàn bộ script trên VM đều mã 0, có ảnh và output văn bản.
 
-**Các ca nghiệm thu N5 nêu trên đã hoàn thành.** Ảnh và mô tả chi tiết nằm trong [báo cáo N5](report/05_tu_dong_hoa.md). Đối chiếu từng yêu cầu và phần cần chốt trước bàn giao cuối: [checklist N5](report/05_checklist_nghiem_thu.md). Hướng dẫn cài ở tài liệu này dành cho việc tái tạo môi trường trên VM của nhóm.
+**Các ca nghiệm thu N5 nêu trên đã hoàn thành.** Ảnh và mô tả chi tiết nằm trong [báo cáo N5](report/05_tu_dong_hoa.md). Hướng dẫn cài ở tài liệu này dành cho việc tái tạo môi trường trên VM của nhóm.
 
 Staging/bản trước nằm ở `/var/lib/labtools/deploy`; người quản trị theo dõi dung lượng và dọn các bản đã hết nhu cầu phục hồi. Deploy có khoảng dừng dịch vụ; rollback chỉ áp dụng code/config. Giữ dữ liệu upload/DB và secret ngoài cây app; quy trình backup, retention, timer và restore dữ liệu theo bàn giao N4.
 
