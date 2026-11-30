@@ -66,6 +66,9 @@ Client ──HTTPS──> VM1 web01 (192.168.56.10)
 Bảng giá trị cố định (IP, cổng, tên DB, đường dẫn…) nằm ở **Mục 1 của [KEHOACH.md](KEHOACH.md)**. Không tự đổi; muốn đổi thì báo cả nhóm và sửa bảng đó trước.
 
 ## 6. Cách tái tạo hệ thống
+
+**Bàn giao phần N5:** xem [README_N5.md](README_N5.md) để cài bộ công cụ, cấu hình cảnh báo và kiểm sau cài; kết quả và ảnh minh chứng nằm trong [báo cáo tự động hóa](report/05_tu_dong_hoa.md).
+
 <!-- TODO: cả nhóm điền sau khi ráp xong. Thứ tự gợi ý: -->
 1. Tạo VM1 (`web01`) và VM2 (`backup01`) từ Ubuntu 22.04 Server, mạng NAT + Host-Only.
 2. Cài gói, mount `/data`, cấu hình user/SSH/UFW (Người 1).

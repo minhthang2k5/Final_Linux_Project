@@ -5,7 +5,7 @@
 # ------------------------------------------------------------------
 # Mẫu chuẩn của nhóm: copy file này khi viết script mới.
 # Yêu cầu đề: set -euo pipefail, trap ERR, --help, getopts, log rõ ràng,
-# shellcheck sạch.
+# Kiểm tra bằng ShellCheck phải không có lỗi.
 set -euo pipefail
 
 SCRIPT_NAME="$(basename "$0")"
