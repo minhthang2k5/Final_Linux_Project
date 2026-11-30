@@ -74,25 +74,25 @@ Quy ước: 📷 = cần ảnh bằng chứng, 📄 = cần file thật có tron
 ##### Hạ tầng
 - [ ] VM1 có hostname `web01`, VM2 có hostname `backup01` — `hostnamectl` 📷
 - [ ] Làm việc bằng user `sysadmin` có sudo, không dùng root — `sudo -l -U sysadmin`
-- [ ] File `.ova` VM trơn đã giao cho cả nhóm (ngày 1) và mọi người import được
-- [ ] Hai VM ping nhau qua Host-Only, và máy Windows SSH vào được cả hai
-- [ ] Đĩa phụ mount `/data` qua `/etc/fstab` (dùng UUID) — `findmnt /data`, `sudo mount -a` không lỗi 📷📄
+- [x] File `.ova` VM trơn đã giao cho cả nhóm (ngày 1) và mọi người import được
+- [x] Hai VM ping nhau qua Host-Only, và máy Windows SSH vào được cả hai
+- [x] Đĩa phụ mount `/data` qua `/etc/fstab` (dùng UUID) — `findmnt /data`, `sudo mount -a` không lỗi 📷📄
 - [ ] **Reboot VM1, `/data` vẫn còn** — `df -h /data` sau reboot 📷
-- [ ] VM2 có `/data/backup-recv`, VM1 SSH sang VM2 bằng key không mật khẩu — `ssh backup01 true` không hỏi mật khẩu
+- [x] VM2 có `/data/backup-recv`, VM1 SSH sang VM2 bằng key không mật khẩu — `ssh backup01 true` không hỏi mật khẩu
 - [ ] Sơ đồ VM + chế độ mạng đã vẽ cho báo cáo 📄
 
 ##### Tường lửa
-- [ ] UFW bật, mặc định chặn chiều vào — `sudo ufw status verbose` ghi `deny (incoming)` 📷
-- [ ] Chỉ mở 2222/tcp, 80/tcp, 443/tcp; không có cổng thừa
+- [x] UFW bật, mặc định chặn chiều vào — `sudo ufw status verbose` ghi `deny (incoming)` 📷
+- [x] Chỉ mở 2222/tcp, 80/tcp, 443/tcp; không có cổng thừa
 - [ ] Đã ghi lý do mở từng cổng + kẻ tấn công được lợi gì từ cổng đó
-- [ ] `configs/ufw/setup-ufw.sh` + `ufw status verbose` + `/etc/ufw/user.rules` đã nằm trong repo 📄
+- [x] `configs/ufw/setup-ufw.sh` + `ufw status verbose` + `/etc/ufw/user.rules` đã nằm trong repo 📄
 
 ##### SSH
-- [ ] `sudo sshd -t` không báo lỗi
-- [ ] `sudo sshd -T | grep -Ei 'permitrootlogin|port |allowusers|pubkeyauthentication|passwordauthentication'` đúng như thiết kế 📷
-- [ ] Thử SSH bằng root → bị từ chối; SSH bằng `sysadmin` + key → được
+- [x] `sudo sshd -t` không báo lỗi
+- [x] `sudo sshd -T | grep -Ei 'permitrootlogin|port |allowusers|pubkeyauthentication|passwordauthentication'` đúng như thiết kế 📷
+- [x] Thử SSH bằng root → bị từ chối; SSH bằng `sysadmin` + key → được
 - [ ] Đã ghi đánh đổi nếu bật mật khẩu lúc demo
-- [ ] `configs/ssh/sshd_config` có trong repo 📄
+- [x] `configs/ssh/10-lab-hardening.conf` (drop-in của sshd_config) có trong repo 📄
 - [ ] (Nếu dùng) ProxyJump hoạt động — `ssh -J ... web01`
 
 ##### fail2ban
