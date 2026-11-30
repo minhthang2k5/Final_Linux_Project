@@ -42,7 +42,7 @@ host    all       all       ::/0           reject
 > Lưu ý cho Người 3: vì `appuser` không có quyền `CREATE`, `init.sql` của app phải chạy bằng `postgres` (`sudo -u postgres psql -d appdb -f init.sql`), hoặc dùng luôn `configs/postgres/schema.sql`.
 
 ![n4_db-roles](images/n4_db-roles.png)
-*`\du`: `appuser` không có Superuser/Create role/Create DB; `\dp todos`: `appuser=arwd`.*
+*`\du`: `appuser` không có Superuser/Create role/Create DB; `\dp todos`: `appuser=arwd` (ảnh chụp trước khi bỏ quyền `DELETE`; bản hiện tại là `appuser=arw`).*
 
 ![n4_db-listen](images/n4_db-listen.png)
 *`ss -tlnp | grep 5432` chỉ thấy `127.0.0.1:5432`; nội dung `pg_hba.conf` thực tế.*

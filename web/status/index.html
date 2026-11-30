@@ -1,0 +1,67 @@
+<!doctype html>
+<!--
+  Trang tĩnh cho vhost status.lab.local (Nginx phục vụ trực tiếp từ /var/www/status, không qua app).
+  Cài:  sudo install -d -o www-data -g www-data -m 0755 /var/www/status
+        sudo install -o www-data -g www-data -m 0644 web/status/index.html /var/www/status/index.html
+  Được backup.sh sao lưu (BACKUP_WEB_PATHS) và deploy.sh -t site triển khai.
+-->
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trạng thái hệ thống lab</title>
+  <style>
+    :root { --bg: #f6f7f9; --fg: #1d2330; --muted: #5b6475; --card: #ffffff; --line: #e2e5eb; --ok: #1f7a4d; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #14171d; --fg: #e8ebf0; --muted: #9aa3b2; --card: #1c2027; --line: #2c323c; --ok: #4cc38a; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--fg);
+           font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 32px 16px; }
+    h1 { font-size: 1.6rem; margin: 0 0 4px; }
+    p.sub { color: var(--muted); margin: 0 0 24px; }
+    section { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+              padding: 16px 20px; margin-bottom: 16px; }
+    h2 { font-size: 1.05rem; margin: 0 0 10px; }
+    table { width: 100%; border-collapse: collapse; }
+    td { padding: 6px 0; border-top: 1px solid var(--line); vertical-align: top; }
+    tr:first-child td { border-top: 0; }
+    td:first-child { color: var(--muted); width: 42%; }
+    .ok { color: var(--ok); font-weight: 600; }
+    code { font-family: ui-monospace, Consolas, monospace; font-size: .92em; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Trạng thái hệ thống lab</h1>
+  <p class="sub">Đồ án Linux — trang tĩnh do Nginx phục vụ trực tiếp, không đi qua ứng dụng.</p>
+
+  <section>
+    <h2>Máy chủ</h2>
+    <table>
+      <tr><td>VM1 <code>web01</code></td><td>192.168.56.10 — Nginx, ứng dụng Todo, PostgreSQL</td></tr>
+      <tr><td>VM2 <code>backup01</code></td><td>192.168.56.20 — nhận bản sao lưu qua rsync</td></tr>
+      <tr><td>Hệ điều hành</td><td>Ubuntu Server 22.04 LTS</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>Dịch vụ</h2>
+    <table>
+      <tr><td>Ứng dụng</td><td><a href="https://app.lab.local/">https://app.lab.local</a> (kiểm tra sống: <code>/health</code>)</td></tr>
+      <tr><td>Trang này</td><td><span class="ok">Nginx đang phục vụ qua HTTPS</span></td></tr>
+      <tr><td>Kết nối</td><td>HTTP cổng 80 tự chuyển 301 sang HTTPS cổng 443, chứng chỉ tự ký</td></tr>
+      <tr><td>Cơ sở dữ liệu</td><td>PostgreSQL, chỉ nghe localhost</td></tr>
+      <tr><td>Sao lưu</td><td>Hằng ngày 02:00, giữ 7 ngày, đồng bộ sang <code>backup01</code></td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>Kiểm tra chi tiết</h2>
+    <p>Trạng thái thời gian thực do <code>/opt/labtools/healthcheck.sh</code> kiểm tra (CPU, RAM, đĩa, dịch vụ, cổng)
+       và gửi cảnh báo khi vượt ngưỡng.</p>
+  </section>
+</main>
+</body>
+</html>
