@@ -79,19 +79,19 @@ Quy ước: 📷 = cần ảnh bằng chứng, 📄 = cần file thật có tron
 - [x] Đĩa phụ mount `/data` qua `/etc/fstab` (dùng UUID) — `findmnt /data`, `sudo mount -a` không lỗi 📷📄
 - [x] **Reboot VM1, `/data` vẫn còn** — `df -h /data` sau reboot 📷
 - [x] VM2 có `/data/backup-recv`, VM1 SSH sang VM2 bằng key không mật khẩu — `ssh backup01 true` không hỏi mật khẩu
-- [ ] Sơ đồ VM + chế độ mạng đã vẽ cho báo cáo 📄
+- [x] Sơ đồ VM + chế độ mạng đã vẽ cho báo cáo 📄
 
 ##### Tường lửa
 - [x] UFW bật, mặc định chặn chiều vào — `sudo ufw status verbose` ghi `deny (incoming)` 📷
 - [x] Chỉ mở 2222/tcp, 80/tcp, 443/tcp; không có cổng thừa
-- [ ] Đã ghi lý do mở từng cổng + kẻ tấn công được lợi gì từ cổng đó
+- [x] Đã ghi lý do mở từng cổng + kẻ tấn công được lợi gì từ cổng đó
 - [x] `configs/ufw/setup-ufw.sh` + `ufw status verbose` + `/etc/ufw/user.rules` đã nằm trong repo 📄
 
 ##### SSH
 - [x] `sudo sshd -t` không báo lỗi
 - [x] `sudo sshd -T | grep -Ei 'permitrootlogin|port |allowusers|pubkeyauthentication|passwordauthentication'` đúng như thiết kế 📷
 - [x] Thử SSH bằng root → bị từ chối; SSH bằng `sysadmin` + key → được
-- [ ] Đã ghi đánh đổi nếu bật mật khẩu lúc demo
+- [x] Đã ghi đánh đổi nếu bật mật khẩu lúc demo
 - [x] `configs/ssh/10-lab-hardening.conf` (drop-in của sshd_config) có trong repo 📄
 - [ ] (Nếu dùng) ProxyJump hoạt động — `ssh -J ... web01`
 
