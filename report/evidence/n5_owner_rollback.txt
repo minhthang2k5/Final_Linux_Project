@@ -1,0 +1,32 @@
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+
+added 82 packages, and audited 83 packages in 3s
+
+18 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+npm notice
+npm notice New major version of npm available! 10.8.2 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+curl: (7) Failed to connect to 127.0.0.1 port 5000 after 0 ms: Connection refused
+curl: (7) Failed to connect to 127.0.0.1 port 5000 after 0 ms: Connection refused
+curl: (7) Failed to connect to 127.0.0.1 port 5000 after 0 ms: Connection refused
+curl: (7) Failed to connect to 127.0.0.1 port 5000 after 0 ms: Connection refused
+curl: (7) Failed to connect to 127.0.0.1 port 5000 after 0 ms: Connection refused
+2026-11-30 17:42:23 [ERROR] [deploy] Xác nhận HTTP thất bại
+2026-11-30 17:42:23 [WARN] [deploy] Rollback app từ /var/lib/labtools/deploy/app.seQzGA/previous
+curl: (7) Failed to connect to 127.0.0.1 port 5000 after 0 ms: Connection refused
+2026-11-30 17:42:25 [WARN] [deploy] Rollback thành công; lần deploy vẫn được tính thất bại
+2026-11-30 17:42:25 [INFO] [deploy] Bản lưu và staging: /var/lib/labtools/deploy/app.seQzGA
+EXPECTED_FAILURE_RC=1
+/opt/app/server.js: OK
+root:root 755 /opt/app
+root:root 644 /opt/app/server.js
+active
+{"status":"ok","db":"ok"}
+{"status":"ok","db":"ok"}
+ROLLBACK_OWNER_AND_HEALTH_PASS

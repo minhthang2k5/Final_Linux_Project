@@ -54,6 +54,7 @@ rollback() {
             rsync -a --delete -- "$previous/" "$target/" || return 1
             # previous được khóa 0700; rsync -a cũng chép mode thư mục gốc sang đích.
             # Khôi phục quyền traverse theo hợp đồng /opt/app trước khi chạy appsvc.
+            chown -R root:root -- "$target" || return 1
             chmod 0755 -- "$target" || return 1
             systemctl restart labapp || return 1
             ;;
@@ -168,6 +169,9 @@ case $kind in
     app)
         systemctl stop labapp
         rsync -a --delete -- "$candidate/" "$target/"
+        # Candidate dùng appsvc để cài npm; code đang chạy do root sở hữu.
+        chown -R root:root -- "$target"
+        chmod 0755 -- "$target"
         if ! systemctl restart labapp; then log_error 'Restart app lỗi'; exit 1; fi
         ;;
 esac

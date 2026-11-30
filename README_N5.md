@@ -299,7 +299,7 @@ sudo /opt/labtools/logrotate.sh -f /var/log/labtools/healthcheck.log -n 7
 
 Deploy app dừng/restart dịch vụ nên có gián đoạn ngắn. `curl: Connection refused` một lượt lúc startup có thể tạm thời; chỉ coi đạt khi script PASS và health cuối tốt. Nếu “Hệ thống nền chưa tốt” thì chưa triển khai, chưa phải rollback đạt.
 
-**Quyền code app:** candidate thuộc appsvc để cài dependency; rsync giữ owner khi triển khai. Với chính sách root sở hữu code của N3, sau deploy tốt đặt owner bằng `sudo chown -R root:root /opt/app`. Đây là bước quản trị riêng với kiểm tra HTTP; quyền file secret giữ theo bảng ở trên.
+**Quyền code app:** candidate thuộc appsvc để cài dependency. Sau rsync, cả nhánh deploy và rollback tự đặt toàn bộ cây `/opt/app` thuộc root:root, thư mục gốc 0755, rồi mới restart dịch vụ. Appsvc đọc/chạy code và không ghi được `server.js`; không cần chown thủ công sau deploy. Quyền file secret giữ theo bảng ở trên.
 
 ### Mã thoát và log
 
@@ -350,6 +350,7 @@ VM tích hợp N5 ngày 30/11/2026 có các kết quả:
 
 - Healthcheck đầy đủ PASS, mount/dịch vụ tồn tại sau reboot.
 - Deploy app và Nginx có rollback; khóa từ chối phiên deploy đồng thời.
+- Deploy app thành công và rollback đều tự đặt owner root:root; kiểm toàn bộ cây app không có owner/group khác root, appsvc đọc được nhưng không ghi được file code. Health trực tiếp/HTTPS và healthcheck cuối đạt; dữ liệu Todo và cấu hình bí mật giữ nguyên. Xem [log deploy](report/evidence/n5_owner_deploy.txt), [log rollback](report/evidence/n5_owner_rollback.txt), [kiểm tra cuối](report/evidence/n5_owner_final_checks.txt).
 - SMTP ngoài và local fallback hoạt động, có thư thực nhận.
 - Menu gọi backup của N4, tạo archive DB/web và gửi sang backup01; checksum trên VM2 khớp. Archive và checksum tải về web01 qua SSH được kiểm SHA256 đạt.
 - Menu gọi restore của N4: Todo từ 0 lên 5 dòng, checksum DB và hai thư mục web khớp; so sánh dữ liệu trước/sau và healthcheck đều mã 0.

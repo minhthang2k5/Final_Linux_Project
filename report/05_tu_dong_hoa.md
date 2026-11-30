@@ -73,10 +73,11 @@ Hàm xác nhận yêu cầu HTTP 200, dùng `--resolve` giữ đúng hostname/SN
 
 ### Phục hồi code và quyền truy cập
 
-Trong nhánh rollback app, script phục hồi code từ `previous`, đặt quyền thư mục đích 0755 rồi restart dịch vụ. Thư mục bản lưu dùng 0700; thư mục chạy cần quyền traverse cho user appsvc:
+Trong nhánh deploy và rollback app, script đặt toàn bộ code đích thuộc root:root, thư mục đích 0755 rồi restart dịch vụ. Candidate dùng appsvc để cài dependency; bản lưu dùng 0700; thư mục chạy cần quyền traverse cho user appsvc. Nhánh rollback tự kiểm kết quả từng thao tác:
 
 ```bash
 # Trong nhánh rollback app, sau rsync và trước restart.
+chown -R root:root -- "$target" || return 1
 chmod 0755 -- "$target" || return 1
 ```
 
@@ -94,7 +95,9 @@ Lượt thử ngày 30/11 lúc **12:40** có log rollback thành công; deploy t
 
 *Lần deploy thứ hai bị từ chối “Có deploy khác đang chạy”, trả 1.*
 
-Candidate thuộc appsvc để cài dependency. Chính sách bản nền N3 dùng root sở hữu code; trên VM thử, bước đặt owner `/opt/app` về root được thực hiện sau deploy tốt. Kiểm chức năng HTTP và kiểm owner là hai phép xác nhận riêng.
+Chính sách owner được thực hiện tự động trong script, không cần chown thủ công. Kiểm thực tế trên web01 ngày 30/11 lúc 17:41–17:42 xác nhận deploy tốt trả 0; deploy app lỗi trả 1 và rollback thành công. Ở cả hai trường hợp, `/opt/app` là root:root 755, `server.js` root:root 644, toàn bộ cây app không có owner/group ngoài root. Appsvc đọc được file code nhưng không ghi được; code sau rollback có SHA256 khớp bản tốt. Health trực tiếp/HTTPS và healthcheck đầy đủ đạt; nội dung Todo và hai file cấu hình SMTP/DB không thay đổi.
+
+Bằng chứng: [deploy và quyền code](evidence/n5_owner_deploy.txt), [rollback và quyền code](evidence/n5_owner_rollback.txt), [cú pháp/ShellCheck, dữ liệu và healthcheck cuối](evidence/n5_owner_final_checks.txt).
 
 ## 5.5. Cảnh báo SMTP và local fallback
 
@@ -124,6 +127,7 @@ Mã 0 của SMTP/mail nghĩa đã chấp nhận để chuyển tiếp, chưa đ�
 | Deploy site | Nội dung v2 sau deploy | `n5_deploy-success.png`, môi trường thử |
 | Deploy config sai | Rollback tốt | `n5_deploy-rollback.png` ở 8443 và ảnh tích hợp 443 ở §5.4 |
 | Deploy app sai | Rollback tốt, mã 1, health trực tiếp/HTTPS tốt | `n5_app-rollback.png`, §5.4 |
+| Owner app tự động | Deploy tốt/rollback đều root:root; appsvc đọc nhưng không ghi code; health tốt, dữ liệu và secret giữ nguyên | [Deploy](evidence/n5_owner_deploy.txt), [rollback](evidence/n5_owner_rollback.txt), [kiểm cuối](evidence/n5_owner_final_checks.txt) |
 | Chạy đồng thời | Từ chối phiên thứ hai, mã 1 | `n5_deploy-lock.png` |
 | Xoay log giữ 2 | Sau 3 lần, .1 là Bản 3, .2 là Bản 2, không .3; log hiện tại ghi tiếp | `n5_logrotate.png` |
 | Menu nhập sai/gọi tool | `abc`, `99` báo sai; gọi healthcheck tốt và quay về menu | `n5_menu-input.png` |

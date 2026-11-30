@@ -22,7 +22,7 @@
 | Yêu cầu | Kết quả đối chiếu | Căn cứ |
 |---|---|---|
 | Menu gọi từng mục, xử lý chữ/số sai/rỗng | Cần xác nhận đủ các nhánh | Ảnh có `abc`, `99`, gọi healthcheck; ảnh khác có backup và restore. Source có nhánh nhập rỗng/Deploy/Xoay log nhưng chưa có kết quả chạy các nhánh này trong menu |
-| Deploy đúng đích, chown/chmod, test → reload → xác nhận | Chức năng triển khai đạt; owner app cần chốt tự động hóa | Site/app deploy thành công. Candidate app thuộc appsvc và được rsync sang `/opt/app`; chính sách root sở hữu code của N3 hiện có bước chown thủ công sau deploy |
+| Deploy đúng đích, chown/chmod, test → reload → xác nhận | Đạt | Deploy và rollback tự đặt cây app root:root trước restart; kiểm toàn bộ owner, appsvc không ghi code, HTTP/HTTPS và healthcheck đạt; xem [deploy](evidence/n5_owner_deploy.txt), [rollback](evidence/n5_owner_rollback.txt), [kiểm cuối](evidence/n5_owner_final_checks.txt) |
 | Deploy config lỗi tự rollback, site vẫn chạy | Đạt | [Cấu hình HTTPS thật](images/n5_deploy-rollback-integrated.png) |
 | Deploy app restart, kiểm health và rollback khi lỗi | Đạt | [Rollback app](images/n5_app-rollback.png), health trực tiếp/HTTPS tốt |
 | Healthcheck CPU/RAM/disk `/` và `/data`, port/service | Đạt | [Healthcheck tích hợp](images/n5_integrated-health.png) |
@@ -52,9 +52,8 @@ Tài liệu và câu trả lời mẫu không thay thế buổi vấn đáp. Ch�
 ## 4. Công việc còn lại để chốt phần cá nhân
 
 1. Xác nhận menu với Enter rỗng và gọi Deploy/Xoay log từ menu trên VM thử; lưu kết quả để bao phủ đúng dòng “chọn từng mục”. Không cần lặp lại backup/restore hoặc phá dữ liệu.
-2. Chốt quyền code app với N3: nếu yêu cầu `/opt/app` root sở hữu sau mỗi deploy, đưa bước đặt owner vào quy trình deploy tự động. Bước thủ công đang ghi trong README mô tả cách vận hành hiện tại.
-3. Chốt phạm vi template: nếu dùng yêu cầu `--help` cho mọi file `.sh`, template cần nhánh option dài và xử lý help trước khi phụ thuộc cấu hình. Các công cụ vận hành đã có help.
-4. Tập demo và hỏi chéo theo checklist. Dùng cấu hình thật cho demo hệ thống ghép; việc đã đạt trên VM riêng không tự xác nhận hệ thống trên máy chính.
-5. N1 review PR, thống nhất cổng SSH 22 ở VM riêng với hợp đồng 2222 khi bàn giao và ghép main; không tự chuyển cổng đang quản trị chỉ để khớp ví dụ.
+2. Chốt phạm vi template: nếu dùng yêu cầu `--help` cho mọi file `.sh`, template cần nhánh option dài và xử lý help trước khi phụ thuộc cấu hình. Các công cụ vận hành đã có help.
+3. Tập demo và hỏi chéo theo checklist. Dùng cấu hình thật cho demo hệ thống ghép; việc đã đạt trên VM riêng không tự xác nhận hệ thống trên máy chính.
+4. N1 review PR, thống nhất cổng SSH 22 ở VM riêng với hợp đồng 2222 khi bàn giao và ghép main; không tự chuyển cổng đang quản trị chỉ để khớp ví dụ.
 
 Gói tài liệu N5 đã có README, báo cáo, ảnh và output ShellCheck. Retention/timer và nghiệm thu restore toàn nhóm thuộc phần phối hợp N4/N1, theo kế hoạch chung.

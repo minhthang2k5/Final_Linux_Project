@@ -1,0 +1,22 @@
+/etc/labapp/app.env: OK
+/etc/msmtprc: OK
+DB_CONTENT_UNCHANGED
+ALL_BASH_SYNTAX_AND_SHELLCHECK_PASS
+2026-11-30 17:42:56 [INFO] [healthcheck] CPU=1% (mẫu 1s)
+2026-11-30 17:42:56 [INFO] [healthcheck] RAM=21%
+2026-11-30 17:42:56 [INFO] [healthcheck] Disk /=56%
+2026-11-30 17:42:56 [INFO] [healthcheck] Disk /data=1%
+2026-11-30 17:42:56 [INFO] [healthcheck] Service nginx active
+2026-11-30 17:42:56 [INFO] [healthcheck] Service labapp active
+2026-11-30 17:42:56 [INFO] [healthcheck] Service postgresql active
+2026-11-30 17:42:56 [INFO] [healthcheck] TCP 80 đang lắng nghe
+2026-11-30 17:42:56 [INFO] [healthcheck] TCP 443 đang lắng nghe
+2026-11-30 17:42:56 [INFO] [healthcheck] TCP 5000 đang lắng nghe
+2026-11-30 17:42:56 [INFO] [healthcheck] TCP 5432 đang lắng nghe
+2026-11-30 17:42:56 [INFO] [healthcheck] TCP 22 đang lắng nghe
+2026-11-30 17:42:56 [INFO] [healthcheck] PostgreSQL nhận kết nối
+2026-11-30 17:42:56 [INFO] [healthcheck] App /health HTTP 200
+2026-11-30 17:42:56 [INFO] [healthcheck] Status HTTPS 200
+2026-11-30 17:42:56 [INFO] [healthcheck] App qua Nginx HTTPS 200
+2026-11-30 17:42:56 [INFO] [healthcheck] PASS: tất cả kiểm tra đã cấu hình đều đạt
+FINAL_HEALTHCHECK_RC=0
