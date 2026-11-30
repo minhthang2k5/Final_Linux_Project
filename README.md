@@ -65,6 +65,18 @@ Client ──HTTPS──> VM1 web01 (192.168.56.10)
 ## 5. Hợp đồng chung
 Bảng giá trị cố định (IP, cổng, tên DB, đường dẫn…) nằm ở **Mục 1 của [KEHOACH.md](KEHOACH.md)**. Không tự đổi; muốn đổi thì báo cả nhóm và sửa bảng đó trước.
 
+## 5b. Import VM nền (`web01-base.ova`)
+File `.ova` do Người 1 gửi qua Drive (không commit lên Git). Mật khẩu `sysadmin` hỏi Người 1 qua tin nhắn riêng.
+
+1. VirtualBox → **File → Import Appliance** → chọn `web01-base.ova`.
+2. Ở màn hình cài đặt, tích **Generate new MAC addresses for all network adapters**, rồi Import.
+3. Mở **Settings → Network** của VM: Adapter 1 = NAT, Adapter 2 = **Host-only Adapter**. Mạng Host-only trên máy bạn phải là `192.168.56.1/24` (xem File → Tools → Network Manager).
+4. Bật VM, từ PowerShell: `ping 192.168.56.10` rồi `ssh sysadmin@192.168.56.10`.
+5. Nếu SSH báo `REMOTE HOST IDENTIFICATION HAS CHANGED` thì chạy `ssh-keygen -R 192.168.56.10` rồi SSH lại (khóa cũ từ VM khác trên máy bạn, không phải tấn công).
+6. Bên trong VM đã có sẵn: Ubuntu 22.04 đã cập nhật, hostname `web01`, múi giờ `Asia/Ho_Chi_Minh`, `/data` (8 GB, mount qua fstab, có `backup/` và `backup-recv/`), `git curl rsync shellcheck mailutils`, `/etc/hosts` đã có `app.lab.local status.lab.local`. **Chưa** cài Nginx, Node, PostgreSQL: mỗi người tự cài phần của mình.
+
+Sửa mạng VM bằng `sudo nano /etc/netplan/50-cloud-init.yaml` (cloud-init đã bị tắt quản lý mạng). Nhớ `sudo netplan apply` sau khi sửa.
+
 ## 6. Cách tái tạo hệ thống
 <!-- TODO: cả nhóm điền sau khi ráp xong. Thứ tự gợi ý: -->
 1. Tạo VM1 (`web01`) và VM2 (`backup01`) từ Ubuntu 22.04 Server, mạng NAT + Host-Only.
