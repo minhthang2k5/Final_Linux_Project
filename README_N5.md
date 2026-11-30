@@ -68,7 +68,7 @@ shellcheck -x -P scripts scripts/*.sh
 printf 'Mã ShellCheck, cần 0: %s\n' "$?"
 ```
 
-Kết quả kiểm trên VM tích hợp được lưu ở [ảnh ShellCheck](report/images/n5_shellcheck.png): cú pháp và ShellCheck đều mã 0. Các file Bash dùng xuống dòng LF; giữ định dạng này khi chuyển source giữa Windows và Linux.
+Kết quả kiểm trên VM tích hợp được lưu ở [ảnh ShellCheck](report/images/n5_shellcheck.png) và [output văn bản](report/evidence/n5_shellcheck.txt): cú pháp và ShellCheck đều mã 0. Các file Bash dùng xuống dòng LF; giữ định dạng này khi chuyển source giữa Windows và Linux.
 
 Help không chạy nghiệp vụ và không cần sudo:
 
@@ -351,10 +351,11 @@ VM tích hợp N5 ngày 30/11/2026 có các kết quả:
 - Healthcheck đầy đủ PASS, mount/dịch vụ tồn tại sau reboot.
 - Deploy app và Nginx có rollback; khóa từ chối phiên deploy đồng thời.
 - SMTP ngoài và local fallback hoạt động, có thư thực nhận.
+- Menu gọi backup của N4, tạo archive DB/web và gửi sang backup01; checksum trên VM2 khớp. Archive và checksum tải về web01 qua SSH được kiểm SHA256 đạt.
 - Menu gọi restore của N4: Todo từ 0 lên 5 dòng, checksum DB và hai thư mục web khớp; so sánh dữ liệu trước/sau và healthcheck đều mã 0.
-- Cú pháp và ShellCheck toàn bộ script trên VM đều mã 0.
+- Cú pháp và ShellCheck toàn bộ script trên VM đều mã 0, có ảnh và output văn bản.
 
-Ảnh và mô tả chi tiết nằm trong [báo cáo N5](report/05_tu_dong_hoa.md). Hướng dẫn cài ở tài liệu này dành cho việc tái tạo môi trường trên VM của nhóm.
+**Các ca nghiệm thu N5 nêu trên đã hoàn thành.** Ảnh và mô tả chi tiết nằm trong [báo cáo N5](report/05_tu_dong_hoa.md). Đối chiếu từng yêu cầu và phần cần chốt trước bàn giao cuối: [checklist N5](report/05_checklist_nghiem_thu.md). Hướng dẫn cài ở tài liệu này dành cho việc tái tạo môi trường trên VM của nhóm.
 
 Staging/bản trước nằm ở `/var/lib/labtools/deploy`; người quản trị theo dõi dung lượng và dọn các bản đã hết nhu cầu phục hồi. Deploy có khoảng dừng dịch vụ; rollback chỉ áp dụng code/config. Giữ dữ liệu upload/DB và secret ngoài cây app; quy trình backup, retention, timer và restore dữ liệu theo bàn giao N4.
 

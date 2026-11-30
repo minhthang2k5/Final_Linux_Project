@@ -127,12 +127,14 @@ Mã 0 của SMTP/mail nghĩa đã chấp nhận để chuyển tiếp, chưa đ�
 | Chạy đồng thời | Từ chối phiên thứ hai, mã 1 | `n5_deploy-lock.png` |
 | Xoay log giữ 2 | Sau 3 lần, .1 là Bản 3, .2 là Bản 2, không .3; log hiện tại ghi tiếp | `n5_logrotate.png` |
 | Menu nhập sai/gọi tool | `abc`, `99` báo sai; gọi healthcheck tốt và quay về menu | `n5_menu-input.png` |
+| Backup qua menu N5 | Chọn 2, tạo archive DB/web, rsync sang backup01, checksum trên VM2 khớp, menu nhận hoàn tất | `n5_menu-backup.png` |
+| Nhận bản backup từ VM2 | Tải archive và checksum qua SSH cổng 22; kiểm SHA256 của bản nhận trả OK | `n5_backup-from-vm2.png` |
 | Restore qua menu N5 | Chọn 3, xác nhận RESTORE/YES, script N4 phục hồi DB và hai thư mục web, menu nhận hoàn tất | `n5_menu-restore.png` |
 | Toàn vẹn sau restore | Dữ liệu Todo và trang status so với bản trước đều mã 0; healthcheck đầy đủ mã 0 | `n5_restore-integrity.png` |
 | Quyền bản cài | Tool/lib/config đúng mode, không in secret | `n5_permissions.png` |
 | Healthcheck tích hợp | Kiểm đầy đủ `/`, `/data`, service, port, DB và HTTP/HTTPS, PASS mã 0; 8443 không còn listener | `n5_integrated-health.png` |
 | Sau reboot web01 | `/data` mount, nginx/labapp/postgresql active; healthcheck đầy đủ mã 0 | `n5_integrated-health-after-reboot.png` |
-| Cú pháp và ShellCheck | Kiểm toàn bộ `scripts/*.sh`, cả hai mã 0 | `n5_shellcheck.png` |
+| Cú pháp và ShellCheck | Kiểm toàn bộ `scripts/*.sh`, cả hai mã 0 | `n5_shellcheck.png`, [output ShellCheck](evidence/n5_shellcheck.txt) |
 
 ![Cấu hình sai bị từ chối](images/n5_health-bad-config.png)
 
@@ -158,7 +160,23 @@ Mã 0 của SMTP/mail nghĩa đã chấp nhận để chuyển tiếp, chưa đ�
 
 *Trên web01, mount và dịch vụ tồn tại sau khởi động lại, healthcheck đầy đủ trả 0.*
 
-## 5.7. Tích hợp restore N4 và kiểm chất lượng script
+## 5.7. Tích hợp backup/restore N4 và kiểm chất lượng script
+
+### Backup qua menu và nhận bản sao từ VM2
+
+Trên web01, chọn mục **2 — Backup** trong menu N5. Công cụ N4 kiểm dung lượng, dump `appdb` với **5 dòng todos**, đóng gói `/var/www/status` và `/opt/app/public`, tạo `/data/backup/labbackup_20261130_171521.tar.gz`. Luồng retention 7 ngày thực thi với kết quả 0 bản cũ cần xóa trong lần chạy này.
+
+Archive và file SHA256 được rsync sang `sysadmin@192.168.56.20:/data/backup-recv`. Log lúc 17:15:23 xác nhận **Rsync OK, checksum trên VM2 khớp**, backup hoàn tất và menu nhận `backup.sh hoàn tất` rồi hiển thị lựa chọn tiếp theo.
+
+![Backup qua menu N5 và gửi sang VM2](images/n5_menu-backup.png)
+
+*Menu điều phối tới backup N4; archive DB/web được tạo và bản trên backup01 có checksum khớp.*
+
+Trên web01, tải archive `labbackup_20261130_171521.tar.gz` cùng file `.sha256` từ backup01 qua SSH cổng 22 vào `/var/tmp/n5-evidence-from-vm2/`. Lệnh `sha256sum -c` trên bản nhận trả **OK**, xác nhận bản sao có thể được lấy về nguyên vẹn từ VM2.
+
+![Lấy bản sao từ backup01 và kiểm SHA256](images/n5_backup-from-vm2.png)
+
+*Nguồn tải là `/data/backup-recv` trên 192.168.56.20; archive và checksum được nhận đầy đủ, kiểm tra toàn vẹn đạt.*
 
 ### Restore dữ liệu qua menu
 
@@ -188,13 +206,15 @@ bash -o pipefail -c 'shellcheck -x -P scripts scripts/*.sh 2>&1 | tee "$HOME/n5-
 printf 'Mã ShellCheck: %s\n' "$?"
 ```
 
-Kết quả trong ảnh: **mã cú pháp 0, mã ShellCheck 0**, không có chẩn đoán ShellCheck trong lần kiểm cuối. Output văn bản được ghi trên VM tại `~/n5-lab/evidence/shellcheck.txt`.
+Kết quả: **mã cú pháp 0, mã ShellCheck 0**, không có chẩn đoán ShellCheck trong lần kiểm cuối. [Output ShellCheck](evidence/n5_shellcheck.txt) ghi lệnh kiểm toàn bộ `scripts/*.sh` và kết quả `Ma ShellCheck: 0`.
 
 ![Kiểm cú pháp và ShellCheck đạt](images/n5_shellcheck.png)
 
 *Kiểm toàn bộ script trong source tích hợp; hai mã thoát đều 0.*
 
-Phạm vi báo cáo là các ca thực hành và tích hợp có ảnh ở §5.6–5.7. Retention/timer, thao tác rsync và restore từ xa của N4 được trình bày trong [phần CSDL và sao lưu](04_csdl_sao_luu.md). Deploy vận hành trong phạm vi code/config; dữ liệu DB được phục hồi bằng công cụ N4.
+**Kết quả tích hợp N5–N4 đạt:** menu gọi backup và restore đúng giao diện; backup được gửi sang VM2 và lấy về với checksum khớp; DB/web phục hồi đúng dữ liệu, hệ thống hoạt động sau restore. Cú pháp và ShellCheck của bộ script đạt. Các ca nghiệm thu này có ảnh và output tương ứng trong bảng §5.6.
+
+Chính sách xóa bản backup quá hạn và lịch systemd timer được trình bày trong [phần CSDL và sao lưu của N4](04_csdl_sao_luu.md). Deploy vận hành trong phạm vi code/config; dữ liệu DB được phục hồi bằng công cụ N4.
 
 ## 5.8. Năm câu hỏi vấn đáp
 
