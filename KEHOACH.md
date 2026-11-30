@@ -72,8 +72,8 @@ Quy ước: 📷 = cần ảnh bằng chứng, 📄 = cần file thật có tron
 #### Checklist hoàn thành — Người 1 (Minh Thắng)
 
 ##### Hạ tầng
-- [ ] VM1 có hostname `web01`, VM2 có hostname `backup01` — `hostnamectl` 📷
-- [ ] Làm việc bằng user `sysadmin` có sudo, không dùng root — `sudo -l -U sysadmin`
+- [x] VM1 có hostname `web01`, VM2 có hostname `backup01` — `hostnamectl` 📷
+- [x] Làm việc bằng user `sysadmin` có sudo, không dùng root — `sudo -l -U sysadmin`
 - [x] File `.ova` VM trơn đã giao cho cả nhóm (ngày 1) và mọi người import được
 - [x] Hai VM ping nhau qua Host-Only, và máy Windows SSH vào được cả hai
 - [x] Đĩa phụ mount `/data` qua `/etc/fstab` (dùng UUID) — `findmnt /data`, `sudo mount -a` không lỗi 📷📄

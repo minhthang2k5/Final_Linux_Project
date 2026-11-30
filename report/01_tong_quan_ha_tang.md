@@ -16,7 +16,12 @@
 | VM1 | `web01` | 192.168.56.10 | Nginx, app, PostgreSQL, bộ công cụ, nguồn backup |
 | VM2 | `backup01` | 192.168.56.20 | Nhận bản sao lưu qua rsync (`/data/backup-recv`), đóng vai máy tấn công khi demo fail2ban |
 
-Hostname đặt theo chức năng để nhìn dấu nhắc lệnh là biết đang đứng trên máy nào.
+Hostname đặt theo chức năng để nhìn dấu nhắc lệnh là biết đang đứng trên máy nào. `hostnamectl` cho thấy
+hai máy có Machine ID khác nhau, xác nhận VM2 đã được tạo lại định danh sau khi clone.
+
+![hostnamectl và sudo -l trên web01](images/n1_hostname-sudo-vm1.png)
+
+![hostnamectl và sudo -l trên backup01](images/n1_hostname-sudo-vm2.png)
 
 ### Bảng phân công
 
@@ -276,6 +281,7 @@ sudo cp configs/auditd/identity.rules /etc/audit/rules.d/ && sudo augenrules --l
 
 | Ảnh | Nội dung |
 |---|---|
+| `n1_hostname-sudo-vm1.png`, `n1_hostname-sudo-vm2.png` | Hostname, Ubuntu 22.04.5, Machine ID khác nhau, `sysadmin` có sudo |
 | `n1_fstab-uuid.png`, `n1_fstab-uuid-vm2.png` | fstab UUID + nofail, `findmnt --verify` không lỗi |
 | `n1_reboot-data.png` | Sau reboot: `/data` còn, ufw/ssh/fail2ban/auditd tự chạy |
 | `n1_ssh-key-vm1.png`, `n1_ssh-key-vm2.png` | Windows → VM bằng khóa, không hỏi mật khẩu |
