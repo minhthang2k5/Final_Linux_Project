@@ -1,0 +1,15 @@
+# Người 1 - fail2ban bảo vệ SSH trên web01
+[DEFAULT]
+# Không bao giờ ban máy Windows dùng để điều khiển demo
+ignoreip = 127.0.0.1/8 ::1 192.168.56.1
+# Sai 3 lần trong 10 phút -> ban 10 phút
+maxretry = 3
+findtime = 10m
+bantime  = 10m
+# Ban bằng UFW để thấy được trong "ufw status"
+banaction = ufw
+
+[sshd]
+enabled = true
+port    = 2222
+logpath = %(sshd_log)s

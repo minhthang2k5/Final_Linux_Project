@@ -77,7 +77,7 @@ Quy ước: 📷 = cần ảnh bằng chứng, 📄 = cần file thật có tron
 - [x] File `.ova` VM trơn đã giao cho cả nhóm (ngày 1) và mọi người import được
 - [x] Hai VM ping nhau qua Host-Only, và máy Windows SSH vào được cả hai
 - [x] Đĩa phụ mount `/data` qua `/etc/fstab` (dùng UUID) — `findmnt /data`, `sudo mount -a` không lỗi 📷📄
-- [ ] **Reboot VM1, `/data` vẫn còn** — `df -h /data` sau reboot 📷
+- [x] **Reboot VM1, `/data` vẫn còn** — `df -h /data` sau reboot 📷
 - [x] VM2 có `/data/backup-recv`, VM1 SSH sang VM2 bằng key không mật khẩu — `ssh backup01 true` không hỏi mật khẩu
 - [ ] Sơ đồ VM + chế độ mạng đã vẽ cho báo cáo 📄
 
@@ -96,19 +96,19 @@ Quy ước: 📷 = cần ảnh bằng chứng, 📄 = cần file thật có tron
 - [ ] (Nếu dùng) ProxyJump hoạt động — `ssh -J ... web01`
 
 ##### fail2ban
-- [ ] Jail `sshd` bật với `port = 2222`, `maxretry`, `bantime`, `ignoreip` hợp lý — `fail2ban-client status sshd` 📷
-- [ ] **Đã ban thử thành công**: tấn công từ VM2 → IP bị ban → gỡ ban (`fail2ban-client set sshd unbanip ...`) 📷
-- [ ] `configs/fail2ban/jail.local` có trong repo 📄
+- [x] Jail `sshd` bật với `port = 2222`, `maxretry`, `bantime`, `ignoreip` hợp lý — `fail2ban-client status sshd` 📷
+- [x] **Đã ban thử thành công**: tấn công từ VM2 → IP bị ban → gỡ ban (`fail2ban-client set sshd unbanip ...`) 📷
+- [x] `configs/fail2ban/jail.local` có trong repo 📄
 
 ##### auditd
-- [ ] Rule theo dõi `/etc/passwd`, `/etc/shadow` — `sudo auditctl -l` 📷
-- [ ] Chạy `sudo cat /etc/shadow` rồi `sudo ausearch -k identity` thấy dấu vết đọc được 📷
-- [ ] `configs/auditd/*.rules` có trong repo 📄
+- [x] Rule theo dõi `/etc/passwd`, `/etc/shadow` — `sudo auditctl -l` 📷
+- [x] Chạy `sudo cat /etc/shadow` rồi `sudo ausearch -k identity` thấy dấu vết đọc được 📷
+- [x] `configs/auditd/*.rules` có trong repo 📄
 
 ##### Lynis
-- [ ] Chạy Lynis, ghi **điểm trước** (hardening index) 📷
-- [ ] Sửa ≥3 mục, ghi tên từng mục đã sửa
-- [ ] Chạy lại, ghi **điểm sau** 📷
+- [x] Chạy Lynis, ghi **điểm trước** (hardening index) 📷
+- [x] Sửa ≥3 mục, ghi tên từng mục đã sửa
+- [x] Chạy lại, ghi **điểm sau** 📷
 
 ##### Hiểu để trả lời
 - [ ] Giải thích vì sao mở từng cổng, kẻ tấn công được lợi gì
