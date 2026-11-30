@@ -11,4 +11,7 @@ Mỗi người viết phần mình dưới dạng file `.md` riêng (nháp), cu�
 | `05_tu_dong_hoa.md` | 5 | Từng script: mục đích, tham số, xử lý lỗi, cảnh báo, kết quả shellcheck |
 
 Ảnh bằng chứng đặt trong `images/`, đặt tên `<nguoi>_<noi-dung>.png` (vd: `n1_fail2ban-ban.png`).
+
+Phần N5: [05_tu_dong_hoa.md](05_tu_dong_hoa.md), gồm kết quả kiểm thử và ảnh minh chứng. Hướng dẫn bàn giao để thành viên khác cài trên VM: [README_N5.md](../README_N5.md).
+
 Mỗi file nên kèm 3–5 câu hỏi vấn đáp tự đặt cho phần của mình.

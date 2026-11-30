@@ -1,0 +1,2 @@
+shellcheck -x -P scripts scripts/*.sh
+Ma ShellCheck: 0
