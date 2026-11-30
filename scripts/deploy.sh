@@ -52,6 +52,9 @@ rollback() {
             # Dừng để không phục vụ một cây code đang thay dở.
             systemctl stop labapp || return 1
             rsync -a --delete -- "$previous/" "$target/" || return 1
+            # previous được khóa 0700; rsync -a cũng chép mode thư mục gốc sang đích.
+            # Khôi phục quyền traverse theo hợp đồng /opt/app trước khi chạy appsvc.
+            chmod 0755 -- "$target" || return 1
             systemctl restart labapp || return 1
             ;;
     esac
