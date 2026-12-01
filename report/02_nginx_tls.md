@@ -11,7 +11,7 @@ Nginx chạy trên VM `web01` (`192.168.56.10`) và là điểm vào duy nhất 
 | `app.lab.local`    | Ứng dụng Todo           | Nginx reverse proxy tới Express tại `127.0.0.1:5000` |
 | `status.lab.local` | Website trạng thái tĩnh | Nginx đọc file tại `/var/www/status`                 |
 
-Trong giai đoạn làm riêng, backend của `app.lab.local` là một Python mock server lắng nghe tại `127.0.0.1:5000`. Mock server in các header nhận được để kiểm chứng Nginx proxy đúng. Khi ráp hệ thống, mock server sẽ được thay bằng dịch vụ `labapp.service` của Người 3; cấu hình Nginx không cần thay đổi vì app thật cũng lắng nghe trên cùng địa chỉ và cổng.
+Trong giai đoạn làm riêng, backend của `app.lab.local` là một Python mock server lắng nghe tại `127.0.0.1:5000`. Mock server in các header nhận được để kiểm chứng Nginx proxy đúng. Trên VM đã ráp, backend là ứng dụng Todo thật chạy bằng `labapp.service` của Người 3. Nginx giữ nguyên cấu hình vì ứng dụng thật dùng cùng địa chỉ và cổng.
 
 ```
 Máy Windows (192.168.56.1)
@@ -19,7 +19,7 @@ Máy Windows (192.168.56.1)
        ▼
 web01 (192.168.56.10)
   Nginx
-   ├── app.lab.local ──► 127.0.0.1:5000 (Express / mock)
+   ├── app.lab.local ──► 127.0.0.1:5000 (Express)
    └── status.lab.local ──► /var/www/status
 ```
 
@@ -130,6 +130,39 @@ UFW bật với chính sách mặc định chặn incoming, cho phép outgoing. 
 
 ![UFW và truy cập từ Windows](images/n2_ufw-443.png)
 
+### 4.6 Kiểm thử lại trên VM đã ráp
+
+Sau khi nhóm triển khai `labapp.service` và PostgreSQL trên `web01`, đã kiểm tra lại từ máy Windows (`192.168.56.1`):
+
+| Kiểm tra | Kết quả |
+|---|---|
+| `nginx -t` | Cú pháp hợp lệ, `test is successful` |
+| `nginx`, `labapp`, `postgresql` | Cả ba service đều `active` |
+| HTTP tới cả hai domain | Trả `301`, `Location` trỏ tới HTTPS đúng domain |
+| `https://app.lab.local/health` | `{"status":"ok","db":"ok"}` |
+| `https://app.lab.local/todos` | Trả danh sách Todo từ PostgreSQL |
+| `https://status.lab.local/` | Trả trang tĩnh trạng thái hệ thống |
+| Trình duyệt Todo | Xem, thêm và đánh dấu xong được; `POST /todos` trả `201`, `PUT /todos/7` trả `200` |
+| Log `labapp` | Request từ Windows được ghi `IP: 192.168.56.1` |
+
+Chứng chỉ trên VM đã ráp có SAN cho cả hai domain; private key vẫn thuộc `root:root` với mode `600`. UFW bật và chỉ mở `2222/tcp`, `80/tcp`, `443/tcp`. App thật ghi lại IP từ `X-Real-IP`; ảnh mock backend ở mục 4.4 là bằng chứng cho đầy đủ bốn proxy header.
+
+![Kiểm tra HTTP, HTTPS và app thật từ Windows trên VM đã ráp](images/n2_integrated-curl.png)
+
+Log của `labapp` trên VM đã ráp xác nhận request từ Windows mang IP client `192.168.56.1`; thao tác thêm Todo trả `201` và đánh dấu hoàn thành trả `200`:
+
+![Log app thật nhận request qua Nginx](images/n2_integrated-app-log.png)
+
+Trình duyệt Windows hiển thị ứng dụng Todo thật qua HTTPS và việc mới được đánh dấu hoàn thành:
+
+![Giao diện Todo qua HTTPS trên VM đã ráp](images/n2_integrated-browser.png)
+
+Ảnh nhóm chụp trên VM đã ráp cho thấy `/health` qua Nginx trả thành công và giao diện Todo thật đọc được dữ liệu:
+
+![Nginx và health trên VM đã ráp](images/n1_rap-04-nginx.png)
+
+![Giao diện Todo trên VM đã ráp](images/n1_rap-04-app-browser.png)
+
 ## 5. Cách tái tạo trên web01
 
 ```bash
@@ -139,7 +172,7 @@ sudo apt install -y nginx openssl curl
 
 # 2. Cài site tĩnh
 sudo install -d -o www-data -g www-data -m 0755 /var/www/status
-sudo install -o www-data -g www-data -m 0644 index.html /var/www/status/index.html
+sudo install -o www-data -g www-data -m 0644 web/status/index.html /var/www/status/index.html
 
 # 3. Cài Nginx config từ repo
 sudo cp configs/nginx/* /etc/nginx/sites-available/
@@ -162,7 +195,7 @@ Trên máy Windows, thêm hai dòng sau vào file `C:\Windows\System32\drivers\e
 192.168.56.10 status.lab.local
 ```
 
-Khi app thật đã được Người 3 triển khai, kiểm tra luồng tích hợp bằng:
+Khi app thật đã được triển khai, kiểm tra luồng tích hợp bằng:
 
 ```powershell
 curl.exe -k https://app.lab.local/health
