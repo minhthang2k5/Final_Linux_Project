@@ -77,6 +77,50 @@ File `.ova` do Người 1 gửi qua Drive (không commit lên Git). Mật khẩu
 
 Sửa mạng VM bằng `sudo nano /etc/netplan/50-cloud-init.yaml` (cloud-init đã bị tắt quản lý mạng). Nhớ `sudo netplan apply` sau khi sửa.
 
+## 5c. Dùng thử VM đã ráp (`web01-da-rap.ova`, `backup01-da-rap.ova`)
+Bản ráp hoàn chỉnh trên máy Người 1 (đã hardening, đủ Nginx, app, PostgreSQL, bộ công cụ, backup).
+**Chỉ để kiểm tra và tập demo.** Sửa gì trên bản này không tính: lỗi thì sửa trong repo, push lên `main`
+và báo Người 1 áp dụng lên VM demo. Không đổi IP, cổng, đường dẫn trong hợp đồng chung.
+
+**Ai cần file nào:** cả nhóm import `web01-da-rap.ova`. Cần thêm `backup01-da-rap.ova` nếu thử backup/rsync/restore
+từ VM2 (Người 4) hoặc tập demo fail2ban (VM2 đóng vai máy tấn công).
+
+1. VirtualBox → **File → Import Appliance**, MAC Address Policy chọn **Generate new MAC addresses for all network adapters**.
+2. **Settings → Network**: Adapter 1 = NAT, Adapter 2 = Host-only, mạng Host-only phải là `192.168.56.1/24`
+   (File → Tools → Network Manager). RAM: VM1 ≥ 2 GB, VM2 1 GB là đủ.
+3. Bật VM (bật VM1 trước nếu dùng cả hai). Đăng nhập — **SSH đã chuyển sang cổng 2222**, cổng 22 đóng:
+   ```powershell
+   ssh -p 2222 sysadmin@192.168.56.10
+   ```
+   Mật khẩu `sysadmin` hỏi Người 1 qua tin nhắn riêng (máy bạn chưa có khóa trong VM nên dùng mật khẩu).
+   Nếu báo `REMOTE HOST IDENTIFICATION HAS CHANGED`: `ssh-keygen -R "[192.168.56.10]:2222"` rồi thử lại.
+   Gõ sai mật khẩu không bị fail2ban ban, vì `192.168.56.1` (máy Windows) nằm trong `ignoreip`.
+4. Mở Notepad **bằng quyền Administrator**, thêm vào `C:\Windows\System32\drivers\etc\hosts`:
+   ```
+   192.168.56.10  app.lab.local
+   192.168.56.10  status.lab.local
+   ```
+   Mở `https://app.lab.local` và `https://status.lab.local`. Chứng chỉ tự ký nên trình duyệt cảnh báo → Advanced → Proceed.
+5. Kiểm tra nhanh toàn hệ thống: `sudo /opt/labtools/healthcheck.sh; echo "rc=$?"` → `PASS`, `rc=0`.
+
+| Thành phần | Ở đâu trên VM1 |
+|---|---|
+| App (code đang chạy) | `/opt/app`, service `labapp`, user `appsvc`, bí mật `/etc/labapp/app.env` |
+| PostgreSQL | DB `appdb`, role `appuser` (quyền `arw`), chỉ nghe `127.0.0.1:5432` |
+| Nginx | `/etc/nginx/sites-available/{app,status}.lab.local*`, chứng chỉ `/etc/nginx/ssl/`, trang tĩnh `/var/www/status` |
+| Bộ công cụ | `/opt/labtools/*.sh`, cấu hình `/etc/labtools/labtools.conf`, log `/var/log/labtools` |
+| Backup | `/data/backup` (chỉ root đọc, dùng `sudo`), timer `labbackup.timer` 02:00, bản sao ở VM2 `/data/backup-recv` |
+| Bảo mật | UFW (2222/80/443), `sshd_config.d/10-lab-hardening.conf`, fail2ban jail `sshd`, auditd key `identity` |
+| Repo đã clone | `~/Final_Linux_Project` (chạy `git pull` để lấy bản mới) |
+
+**Mỗi người kiểm tra phần mình** theo checklist trong KEHOACH.md trên bản này, chụp lại ảnh 📷 nếu khác bản cũ,
+và tập phần demo của mình. Gợi ý:
+- **Người 2:** `curl -sI http://app.lab.local`, `sudo nginx -t`, header proxy tới app (`journalctl -u labapp -f`).
+- **Người 3:** `systemctl status labapp`, kill app → systemd tự chạy lại, quyền `app.env`.
+- **Người 4:** chụp lại `\du` và `\dp todos` (giờ là `appuser=arw`); restore ≥3 lần, thử `restore.sh -r` từ VM2 và `-s web`.
+- **Người 5:** `menu.sh`, `deploy.sh` cấu hình lỗi → rollback, tắt app để `healthcheck.sh` báo lỗi và gửi cảnh báo
+  (thư tới `sysadmin`: đọc bằng lệnh `mail`).
+
 ## 6. Cách tái tạo hệ thống
 
 **Bàn giao phần N5:** xem [README_N5.md](README_N5.md) để cài bộ công cụ, cấu hình cảnh báo và kiểm sau cài; kết quả và ảnh minh chứng nằm trong [báo cáo tự động hóa](report/05_tu_dong_hoa.md).
