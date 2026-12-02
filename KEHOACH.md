@@ -165,23 +165,23 @@ Quy ước: 📷 = cần ảnh bằng chứng, 📄 = cần file thật có tron
 #### Checklist hoàn thành — Người 3
 
 ##### Ứng dụng
-- [ ] Node.js 20 cài từ NodeSource — `node -v`
-- [ ] `GET /health` trả 200 và kiểm cả DB — `curl 127.0.0.1:5000/health` 📷
-- [ ] `GET /todos` trả danh sách; `POST /todos` thêm được; `PUT /todos/<id>` đánh dấu xong 📷
-- [ ] `public/index.html` mở được qua `https://app.lab.local`: xem, thêm, đánh dấu xong 📷
-- [ ] `init.sql` chạy lại nhiều lần không lỗi (dùng `IF NOT EXISTS`)
-- [ ] App kết nối DB bằng `appuser`, **không dùng** tài khoản `postgres`
-- [ ] Không có mật khẩu hard-code — `grep -rni "password" app/` chỉ thấy tên biến
-- [ ] Code + `package.json` + `app.env.example` nằm trong `app/` 📄
+- [x] Node.js 20 cài từ NodeSource — `node -v`
+- [x] `GET /health` trả 200 và kiểm cả DB — `curl 127.0.0.1:5000/health` 📷
+- [x] `GET /todos` trả danh sách; `POST /todos` thêm được; `PUT /todos/<id>` đánh dấu xong 📷
+- [x] `public/index.html` mở được qua `https://app.lab.local`: xem, thêm, đánh dấu xong 📷
+- [x] `init.sql` chạy lại nhiều lần không lỗi (dùng `IF NOT EXISTS`)
+- [x] App kết nối DB bằng `appuser`, **không dùng** tài khoản `postgres`
+- [x] Không có mật khẩu hard-code — `grep -rni "password" app/` chỉ thấy tên biến
+- [x] Code + `package.json` + `app.env.example` nằm trong `app/` 📄
 
 ##### systemd
-- [ ] `labapp.service` có `Restart=on-failure`, `EnvironmentFile=/etc/labapp/app.env`, `User=appsvc` 📄
-- [ ] `systemctl status labapp` thấy `active (running)` và `enabled` 📷
-- [ ] Reboot VM, app tự lên — `systemctl is-enabled labapp`
-- [ ] `ls -l /etc/labapp/app.env` quyền `640`, chủ `root:appsvc` 📷
-- [ ] App chạy bằng `appsvc` không phải root — `ps -o user,cmd -C node`
-- [ ] **Kill app**: `sudo kill -9 <pid>` → app tự khởi động lại; `journalctl -u labapp -n 20` thấy sự kiện 📷
-- [ ] Log app ra stdout/stderr và xem được bằng journald
+- [x] `labapp.service` có `Restart=on-failure`, `EnvironmentFile=/etc/labapp/app.env`, `User=appsvc` 📄
+- [x] `systemctl status labapp` thấy `active (running)` và `enabled` 📷
+- [x] Reboot VM, app tự lên — `systemctl is-enabled labapp`
+- [x] `ls -l /etc/labapp/app.env` quyền `640`, chủ `root:appsvc` 📷
+- [x] App chạy bằng `appsvc` không phải root — `ps -o user,cmd -C node`
+- [x] **Kill app**: `sudo kill -9 <pid>` → app tự khởi động lại; `journalctl -u labapp -n 20` thấy sự kiện 📷
+- [x] Log app ra stdout/stderr và xem được bằng journald
 
 ##### Hiểu để trả lời
 - [ ] `Restart=on-failure` khác `always`, khác `no` thế nào; khi `systemctl stop` thì có restart không
