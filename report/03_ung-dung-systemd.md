@@ -159,8 +159,22 @@ sudo systemctl daemon-reload && sudo systemctl enable --now labapp
 curl 127.0.0.1:5000/health
 ```
 
-## 7. Việc còn lại khi ráp (giai đoạn B)
+## 7. Kiểm tra trên hệ thống đã ráp (VM `web01` bản ráp)
 
-- Chụp giao diện qua `https://app.lab.local` (sau khi Người 2 cấu hình Nginx).
-- Xác nhận header `X-Real-IP` tới app: `journalctl -u labapp -f` phải thấy IP của máy truy cập thay vì `127.0.0.1`.
-- Chạy lại toàn bộ bảng kiểm thử ở Mục 5 trên hệ thống đã ráp.
+Chạy lại trên bản ráp hoàn chỉnh (đã hardening, SSH cổng 2222, có Nginx + TLS). File `labapp.service`, quyền `app.env`, user chạy app và địa chỉ lắng nghe giống hệt bản làm riêng.
+
+| Kiểm thử | Kết quả |
+|---|---|
+| `systemctl status labapp` | `enabled`, `active (running)` |
+| `ls -l /etc/labapp/app.env` | `-rw-r----- root appsvc` |
+| `ps -o user,cmd -C node` | `appsvc /usr/bin/node server.js` |
+| `ss -tlnp` | chỉ `127.0.0.1:5000` (app) và `127.0.0.1:5432` (DB) |
+| `sudo kill -9 <PID>` | PID 1267 bị giết → 3 giây sau chạy lại với PID 2019 |
+| Trình duyệt Windows → `https://app.lab.local` | xem, thêm, đánh dấu xong todo được |
+| `journalctl -u labapp` | các yêu cầu ghi `IP: 192.168.56.1` (máy Windows): Nginx đã chuyển IP thật tới app qua header `X-Real-IP` |
+
+**Luồng đầu-cuối qua HTTPS:** trình duyệt → Nginx (443, chứng chỉ tự ký) → `127.0.0.1:5000` (labapp) → PostgreSQL `127.0.0.1:5432` → trả JSON. Trên giao diện, thêm việc "Demo qua HTTPS" rồi bấm Xong; log ghi lại đúng `POST /todos -> 201` và `PUT /todos/7 -> 200`.
+
+![Giao diện qua https://app.lab.local](images/n3_web-ui-https.png)
+
+![Log app nhận IP thật qua Nginx](images/n3_https-journal.png)
