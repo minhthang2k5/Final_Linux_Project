@@ -11,25 +11,57 @@ Trình ảo hóa: VirtualBox. Hệ điều hành: Ubuntu 22.04 LTS Server.
 ## 2. Sơ đồ VM
 
 ```
-Client ──HTTPS──> VM1 web01 (192.168.56.10)
-                   Nginx ──> Express (127.0.0.1:5000) ──> PostgreSQL (127.0.0.1:5432)
-                   Bộ công cụ Bash (/opt/labtools)
-                       │ rsync (SSH)
-                       v
-                  VM2 backup01 (192.168.56.20)  /data/backup-recv
+                       Internet
+                          │
+               ┌──────────┴───────────┐   NAT (10.0.2.0/24): mỗi VM một card riêng,
+               │                      │   chỉ dùng để đi ra ngoài (apt, mail)
+   ┌───────────┴──────────┐  ┌────────┴─────────────┐
+   │ VM1 web01            │  │ VM2 backup01         │
+   │ enp0s3: NAT (DHCP)   │  │ enp0s3: NAT (DHCP)   │
+   │ enp0s8: .56.10       │  │ enp0s8: .56.20       │
+   │ UFW: 2222, 80, 443   │  │ UFW: 2222            │
+   │                      │  │                      │
+   │ Nginx :80 → 301 :443 │  │                      │
+   │ ├ app.lab.local      │  │                      │
+   │ │  → labapp          │  │                      │
+   │ │    127.0.0.1:5000  │  │                      │
+   │ │  → PostgreSQL      │  │                      │
+   │ │    127.0.0.1:5432  │  │                      │
+   │ └ status.lab.local   │  │                      │
+   │    → /var/www/status │  │                      │
+   │ /opt/labtools (Bash) │  │                      │
+   │ /data/backup ────────┼──┼─► /data/backup-recv  │
+   │      rsync qua SSH 2222 (02:00, systemd timer) │
+   └───────────┬──────────┘  └────────┬─────────────┘
+               │  Host-Only 192.168.56.0/24         │
+               └──────────────┬─────────────────────┘
+                              │
+                   Windows (192.168.56.1)
+                   trình duyệt, SSH quản trị
 ```
 
-<!-- TODO (Người 1): thay bằng sơ đồ chính thức + chế độ mạng NAT/Host-Only -->
+| VM | Hostname | IP Host-Only | Vai trò | Cổng mở (UFW) |
+|---|---|---|---|---|
+| VM1 | `web01` | `192.168.56.10` | Nginx (2 vhost, HTTPS tự ký), app `labapp`, PostgreSQL, bộ công cụ `/opt/labtools`, backup 02:00 | 2222/tcp (SSH), 80/tcp, 443/tcp |
+| VM2 | `backup01` | `192.168.56.20` | Nhận bản sao backup qua rsync; làm máy tấn công khi demo fail2ban | 2222/tcp (SSH) |
+
+| Card mạng | Chế độ | Dùng để |
+|---|---|---|
+| Adapter 1 (`enp0s3`) | NAT, DHCP | Ra Internet cài gói, cập nhật, gửi mail. Từ ngoài không vào ngược được |
+| Adapter 2 (`enp0s8`) | Host-Only, IP tĩnh, **không đặt gateway** | Windows ↔ VM và VM1 ↔ VM2. Mạng riêng, không lộ ra mạng thật |
+
+App (5000) và PostgreSQL (5432) chỉ nghe `127.0.0.1` và UFW không mở hai cổng này: từ ngoài chỉ vào được qua Nginx.
+Lý do từng quyết định: [report/01](report/01_tong_quan_ha_tang.md) Mục 1.2–1.3.
 
 ## 3. Bảng phân công
 
-| # | Thành viên | MSSV | Vai trò | Thư mục phụ trách |
-|---|---|---|---|---|
-| 1 | Minh Thắng | _TODO_ | Hạ tầng, mạng, gia cố hệ thống | `configs/ssh ufw fail2ban auditd` |
-| 2 | _TODO_ | _TODO_ | Nginx, vhost, TLS | `configs/nginx tls` |
-| 3 | _TODO_ | _TODO_ | Ứng dụng & systemd | `app/`, `configs/systemd` |
-| 4 | _TODO_ | _TODO_ | CSDL & sao lưu/khôi phục | `configs/postgres`, `scripts/backup.sh restore.sh` |
-| 5 | _TODO_ | _TODO_ | Bộ công cụ tự động hóa & cảnh báo | `scripts/` (menu, deploy, healthcheck, logrotate, lib), `configs/labtools` |
+| # | Thành viên | MSSV | Vai trò | Thư mục / file phụ trách | Báo cáo |
+|---|---|---|---|---|---|
+| 1 | Minh Thắng (nhóm trưởng) | _TODO_ | Hạ tầng, mạng, gia cố hệ thống | `configs/ssh ufw fail2ban auditd`, `web/status`, VM `.ova` | [report/01](report/01_tong_quan_ha_tang.md) |
+| 2 | Nguyễn Anh Tuấn | 23120394 | Nginx, vhost, TLS | `configs/nginx`, `configs/tls` | [report/02](report/02_nginx_tls.md) |
+| 3 | Nguyễn Trọng An | 24120017 | Ứng dụng & systemd | `app/`, `configs/systemd/labapp.service` | [report/03](report/03_ung-dung-systemd.md) |
+| 4 | Minh Trí | _TODO_ | CSDL & sao lưu/khôi phục | `configs/postgres`, `scripts/backup.sh restore.sh`, `configs/systemd/labbackup.*`, `tests/n4_*` | [report/04](report/04_csdl_sao_luu.md) |
+| 5 | Võ Hữu Thắng | _TODO_ | Bộ công cụ tự động hóa & cảnh báo | `scripts/` (lib, menu, deploy, healthcheck, logrotate), `configs/labtools` | [report/05](report/05_tu_dong_hoa.md), [README_N5.md](README_N5.md) |
 
 Ánh xạ lên ba thành phần của đề:
 
@@ -123,17 +155,94 @@ và tập phần demo của mình. Gợi ý:
 
 ## 6. Cách tái tạo hệ thống
 
-**Bàn giao phần N5:** xem [README_N5.md](README_N5.md) để cài bộ công cụ, cấu hình cảnh báo và kiểm sau cài; kết quả và ảnh minh chứng nằm trong [báo cáo tự động hóa](report/05_tu_dong_hoa.md).
+Muốn dùng thử thì import bản đã ráp (Mục 5c), không cần làm lại. Phần dưới để dựng lại từ đầu, **theo đúng thứ tự** đã dùng
+khi ráp `web01-da-rap.ova`. Lệnh chạy trên VM, trong thư mục repo đã clone (`git clone …` rồi `cd Final_Linux_Project`),
+trừ khi ghi rõ máy khác. Giải thích và cách kiểm tra từng bước nằm ở mục "Cách tái tạo" trong báo cáo của từng người.
 
-<!-- TODO: cả nhóm điền sau khi ráp xong. Thứ tự gợi ý: -->
-1. Tạo VM1 (`web01`) và VM2 (`backup01`) từ Ubuntu 22.04 Server, mạng NAT + Host-Only.
-2. Cài gói, mount `/data`, cấu hình user/SSH/UFW (Người 1).
-3. Cài PostgreSQL, tạo DB/role (Người 4).
-4. Triển khai app + service systemd (Người 3).
-5. Cài Nginx + TLS (Người 2).
-6. Cài bộ công cụ vào `/opt/labtools`, cấu hình msmtp (Người 5).
-7. Chạy backup đầu tiên, kiểm tra restore.
-8. Bật fail2ban, auditd, chạy Lynis (Người 1).
+**Bước 1 — Hạ tầng (Người 1, VM1 và VM2).** Ubuntu 22.04 Server, user `sysadmin` có sudo, NAT + Host-Only (Mục 2),
+múi giờ `Asia/Ho_Chi_Minh`, đĩa phụ mount `/data` qua fstab (`/data/backup` trên VM1, `/data/backup-recv` trên VM2).
+Có thể bắt đầu từ `web01-base.ova` (Mục 5b). Chi tiết: [report/01](report/01_tong_quan_ha_tang.md) Mục 1.3, 1.4, 1.10.
+```bash
+echo 'network: {config: disabled}' | sudo tee /etc/cloud/cloud.cfg.d/99-disable-network-config.cfg
+sudo nano /etc/netplan/50-cloud-init.yaml && sudo netplan apply   # enp0s8 IP tĩnh, không gateway
+sudo ./configs/ufw/setup-ufw.sh -r web -k        # VM2: -r backup -k   (tạm giữ cổng 22)
+sudo cp configs/ssh/10-lab-hardening.conf /etc/ssh/sshd_config.d/
+sudo sshd -t && sudo systemctl restart ssh       # thử từ máy khác: ssh -p 2222 sysadmin@<ip>
+sudo ./configs/ufw/setup-ufw.sh -r web           # VM2: -r backup   (đóng 22 khi đã vào được 2222)
+ssh-keygen -t ed25519                            # VM1, không passphrase (backup chạy tự động 02:00)
+ssh-copy-id -p 2222 sysadmin@192.168.56.20       # VM1 → VM2, để rsync không hỏi mật khẩu
+```
+
+**Bước 2 — PostgreSQL (Người 4, VM1).** `setup-db.sh` đọc mật khẩu `appuser` từ `/etc/labapp/app.env`, nên tạo file bí mật
+của app trước. Chi tiết: [report/04](report/04_csdl_sao_luu.md) Mục 4.1.
+```bash
+sudo useradd --system --no-create-home --shell /usr/sbin/nologin appsvc
+sudo mkdir -p /etc/labapp && sudo cp app/app.env.example /etc/labapp/app.env
+sudo nano /etc/labapp/app.env                    # đặt DB_PASSWORD
+sudo chown root:appsvc /etc/labapp/app.env && sudo chmod 640 /etc/labapp/app.env
+sudo apt -y install postgresql
+sudo ./configs/postgres/setup-db.sh -s           # localhost + scram-sha-256, tạo appdb/appuser/todos, dữ liệu mẫu
+ss -tlnp | grep 5432                             # chỉ thấy 127.0.0.1:5432
+```
+
+**Bước 3 — Ứng dụng + systemd (Người 3, VM1).** Bảng `todos` đã có từ Bước 2. Chi tiết: [report/03](report/03_ung-dung-systemd.md) Mục 6.
+```bash
+curl -fsSL https://deb.nodesource.com/setup_20.x -o nodesource_setup.sh
+sudo -E bash nodesource_setup.sh && sudo apt install -y nodejs
+sudo mkdir -p /opt/app
+sudo rsync -a --exclude node_modules --exclude .gitignore --exclude .gitkeep app/ /opt/app/
+cd /opt/app && sudo npm ci --omit=dev && cd -
+sudo chown -R root:root /opt/app && sudo chmod -R u=rwX,go=rX /opt/app
+sudo cp configs/systemd/labapp.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now labapp
+curl 127.0.0.1:5000/health
+```
+
+**Bước 4 — Nginx + TLS (Người 2, VM1).** Chi tiết: [report/02](report/02_nginx_tls.md) Mục 5.
+```bash
+sudo apt install -y nginx openssl
+sudo install -d -o www-data -g www-data -m 0755 /var/www/status
+sudo install -o www-data -g www-data -m 0644 web/status/index.html /var/www/status/index.html
+sudo cp configs/nginx/* /etc/nginx/sites-available/
+for s in app.lab.local app.lab.local-ssl status.lab.local status.lab.local-ssl; do
+    sudo ln -sf "/etc/nginx/sites-available/$s" /etc/nginx/sites-enabled/
+done
+sudo bash configs/tls/generate-cert.sh
+sudo nginx -t && sudo systemctl enable --now nginx && sudo systemctl reload nginx
+curl -k https://app.lab.local/todos
+```
+Trên Windows thêm `app.lab.local` và `status.lab.local` → `192.168.56.10` vào file hosts (Mục 5c bước 4).
+
+**Bước 5 — Bộ công cụ vận hành và cảnh báo (Người 5, VM1).** Cài `lib.sh menu.sh deploy.sh healthcheck.sh logrotate.sh`
+cùng `backup.sh restore.sh` vào `/opt/labtools`, tạo `/etc/labtools/labtools.conf` từ `configs/labtools/labtools.conf.example`
+(VM2 cổng 2222, bật `REMOTE_BACKUP_ENABLED=1` và `REMOTE_BACKUP_KEY`), cấu hình mail cảnh báo.
+Làm theo [README_N5.md](README_N5.md) Mục 4–7, rồi:
+```bash
+sudo /opt/labtools/healthcheck.sh; echo "rc=$?"   # PASS, rc=0
+```
+
+**Bước 6 — Sao lưu đầu tiên và kiểm tra khôi phục (Người 4, VM1 + VM2).** Chi tiết: [report/04](report/04_csdl_sao_luu.md) Mục 4.2–4.5.
+```bash
+sudo /opt/labtools/backup.sh                     # /data/backup/labbackup_*.tar.gz + bản sao trên VM2
+sudo cp configs/systemd/labbackup.service configs/systemd/labbackup.timer /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now labbackup.timer
+systemctl list-timers labbackup.timer            # lần chạy kế tiếp 02:00
+sudo tests/n4_demo.sh restore                    # 3 lần: phá dữ liệu → restore → đủ số dòng, checksum khớp
+sudo /opt/labtools/restore.sh -r -y              # khôi phục từ bản trên VM2
+```
+
+**Bước 7 — fail2ban, auditd, Lynis (Người 1).** Làm sau cùng vì có thể ảnh hưởng dịch vụ.
+Chi tiết: [report/01](report/01_tong_quan_ha_tang.md) Mục 1.7–1.9.
+```bash
+sudo apt -y install fail2ban auditd lynis
+sudo cp configs/fail2ban/jail.local /etc/fail2ban/ && sudo systemctl enable --now fail2ban
+sudo cp configs/auditd/identity.rules /etc/audit/rules.d/ && sudo augenrules --load
+sudo lynis audit system
+```
+
+**Bước 8 — Kiểm tra toàn luồng.** Từ Windows mở `https://app.lab.local` (thêm, đánh dấu xong todo) và `https://status.lab.local`;
+`sudo /opt/labtools/healthcheck.sh` trả `PASS`; `sudo fail2ban-client status sshd`; `sudo ausearch -k identity`.
+Chạy được hết thì chụp snapshot cả hai VM.
 
 ## 7. Quy tắc làm việc
 - Không commit mật khẩu / private key; chỉ commit file `*.example`.
