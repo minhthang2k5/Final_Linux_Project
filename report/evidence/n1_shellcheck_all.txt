@@ -1,0 +1,15 @@
+# Chạy trên web01 (2026-12-03 13:12:27 +0700), version: 0.8.0
+$ shellcheck -x -P scripts:SCRIPTDIR <file>
+scripts/backup.sh                  rc=0
+scripts/deploy.sh                  rc=0
+scripts/healthcheck.sh             rc=0
+scripts/lib.sh                     rc=0
+scripts/logrotate.sh               rc=0
+scripts/menu.sh                    rc=0
+scripts/restore.sh                 rc=0
+scripts/_template.sh               rc=0
+configs/ufw/setup-ufw.sh           rc=0
+configs/tls/generate-cert.sh       rc=0
+configs/postgres/setup-db.sh       rc=0
+tests/n4_backup_restore_test.sh    rc=0
+tests/n4_demo.sh                   rc=0

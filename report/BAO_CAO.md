@@ -80,22 +80,28 @@ Phần này nêu **thứ tự ráp và các quyết định then chốt**, khôn
 
 **Bước 2 — File bí mật trước CSDL.** User hệ thống `appsvc` (`--system`, shell `nologin`) và `/etc/labapp/app.env` (`640 root:appsvc`, mật khẩu sinh ngẫu nhiên bằng `openssl rand`) được tạo **trước** PostgreSQL, vì `setup-db.sh` đọc mật khẩu `appuser` từ chính file này. Nhờ vậy không ai phải gõ hay biết mật khẩu DB; nó không nằm trong repo, lịch sử shell hay danh sách tiến trình.
 
+<figure class="w70"><img src="images/n3_app-env-640.png"><figcaption>Hình 1. Quyền file bí mật <code>/etc/labapp/app.env</code>: <code>-rw-r----- root appsvc</code> (640), chỉ root sửa, chỉ app đọc.</figcaption></figure>
+
 **Bước 3 — PostgreSQL** (`configs/postgres/`). Không sửa `postgresql.conf` gốc mà thêm `conf.d/99-lab.conf` (`listen_addresses = 'localhost'`, `scram-sha-256`). `pg_hba.conf` viết lại từ đầu, chỉ cho phép `postgres` qua `peer` và `appuser` vào `appdb` từ localhost, mọi thứ khác `reject`. `appuser` không superuser/createdb/createrole, chỉ có `SELECT, INSERT, UPDATE` trên `todos`: đúng ba thao tác app dùng, không có `DELETE` vì app không có chức năng xóa. `schema.sql` là bản chuẩn của bảng `todos`; `app/init.sql` giữ định nghĩa giống hệt.
+
+<figure class="w90"><img src="images/n1_rap-02-postgres.png"><figcaption>Hình 2. Trên hệ thống đã ráp: <code>appuser</code> có INSERT nhưng không có DELETE (<code>t|f</code>), quyền bảng <code>appuser=arw</code>, và <code>ss</code> cho thấy PostgreSQL chỉ nghe <code>127.0.0.1:5432</code>.</figcaption></figure>
 
 **Bước 4 — Ứng dụng** (`app/`, `configs/systemd/labapp.service`). Node.js 20 LTS từ NodeSource (kho Ubuntu chỉ có Node 12). Code triển khai vào `/opt/app` thuộc `root`, `appsvc` chỉ đọc, để app bị chiếm cũng không sửa được chính nó; thư viện cài bằng `npm ci --omit=dev` theo đúng `package-lock.json`. App chỉ đọc cấu hình từ biến môi trường, dùng truy vấn có tham số (chống SQL injection) và `textContent` ở giao diện (chống XSS). Unit `labapp.service`: `User=appsvc`, `EnvironmentFile=/etc/labapp/app.env`, `Restart=on-failure`, `RestartSec=3`, log ra journald, `NoNewPrivileges=true`, `Wants=postgresql.service` (DB tắt thì app vẫn sống và `/health` báo 503).
 
 **Bước 5 — Nginx và TLS** (`configs/nginx/`, `configs/tls/generate-cert.sh`, `web/status/`). Bốn khối `server`: hai khối cổng 80 chỉ trả `301` sang HTTPS, hai khối cổng 443 cho `app.lab.local` (reverse proxy tới `127.0.0.1:5000`) và `status.lab.local` (trang tĩnh `/var/www/status`). Một chứng chỉ RSA 2048 tự ký có SAN cho cả hai tên; khóa riêng `600 root`. Xóa site `default` để truy cập bằng IP không lộ trang "Welcome to nginx". Luôn `nginx -t` trước `reload`.
+
+<figure class="w70"><img src="images/n2_proxy-headers-backend.png"><figcaption>Hình 3. Backend nhận đủ header do Nginx chuyển tiếp: <code>Host</code>, <code>X-Real-IP</code>, <code>X-Forwarded-For</code> là IP thật của máy Windows, <code>X-Forwarded-Proto: https</code>.</figcaption></figure>
 
 **Bước 6 — Bộ công cụ** (`scripts/`, `configs/labtools/`). Script cài vào `/opt/labtools` (`root`, 755; `lib.sh` 644), cấu hình `/etc/labtools/labtools.conf` (640), log `/var/log/labtools` (750). `lib.sh` từ chối chạy nếu file cấu hình bị người khác ghi được, vì các script chạy bằng root.
 
 **Bước 7 — Sao lưu:** `labbackup.timer` 02:00, chạy backup đầu tiên và thử khôi phục (Mục 4). **Bước 8 — Gia cố:** UFW, SSH, fail2ban, auditd, Lynis (Mục 3).
 
 <div class="pair">
-<figure><img src="images/n1_rap-04-app-browser.png"><figcaption>Hình 1. Ứng dụng Todo mở từ trình duyệt Windows qua <code>https://app.lab.local</code> trên hệ thống đã ráp; todo "Test" được thêm từ giao diện.</figcaption></figure>
-<figure><img src="images/n1_rap-05-healthcheck.png"><figcaption>Hình 2. <code>healthcheck.sh</code> trên hệ thống đã ráp: CPU/RAM/đĩa, 3 dịch vụ, 5 cổng (gồm SSH 2222), DB, app trực tiếp và qua HTTPS đều đạt, <code>rc=0</code>.</figcaption></figure>
+<figure><img src="images/n1_rap-04-app-browser.png"><figcaption>Hình 4. Ứng dụng Todo mở từ trình duyệt Windows qua <code>https://app.lab.local</code> trên hệ thống đã ráp; todo "Test" được thêm từ giao diện.</figcaption></figure>
+<figure><img src="images/n1_rap-05-healthcheck.png"><figcaption>Hình 5. <code>healthcheck.sh</code> trên hệ thống đã ráp: CPU/RAM/đĩa, 3 dịch vụ, 5 cổng (gồm SSH 2222), DB, app trực tiếp và qua HTTPS đều đạt, <code>rc=0</code>.</figcaption></figure>
 </div>
 
-<figure class="w90"><img src="images/n2_integrated-curl.png"><figcaption>Hình 3. Từ Windows: cổng 80 của cả hai vhost trả <code>301</code>, <code>/health</code> và <code>/todos</code> qua HTTPS trả dữ liệu thật từ PostgreSQL, trang status phục vụ đúng.</figcaption></figure>
+<figure class="w90"><img src="images/n2_integrated-curl.png"><figcaption>Hình 6. Từ Windows: cổng 80 của cả hai vhost trả <code>301</code>, <code>/health</code> và <code>/todos</code> qua HTTPS trả dữ liệu thật từ PostgreSQL, trang status phục vụ đúng.</figcaption></figure>
 
 ## 3. Bảo mật
 
@@ -111,7 +117,7 @@ Chính sách: **mặc định chặn chiều vào, cho phép chiều ra, chỉ m
 
 **Không mở** 5000 (app) và 5432 (PostgreSQL): mở ra là cho phép bỏ qua Nginx/TLS hoặc dò mật khẩu DB. Hai cổng này có hai lớp chặn độc lập: dịch vụ chỉ bind `127.0.0.1` và UFW không mở. Cổng 25 (Postfix) chỉ nghe localhost. Cổng 22 chỉ mở tạm trong lúc chuyển SSH sang 2222 và được xóa sau khi đã vào được cổng mới.
 
-<figure class="w70"><img src="images/n1_ufw-status-vm1.png"><figcaption>Hình 4. UFW trạng thái cuối trên web01: <code>deny (incoming)</code>, chỉ 2222/80/443.</figcaption></figure>
+<figure class="w70"><img src="images/n1_ufw-status-vm1.png"><figcaption>Hình 7. UFW trạng thái cuối trên web01: <code>deny (incoming)</code>, chỉ 2222/80/443.</figcaption></figure>
 
 ### 3.2 Gia cố SSH và đánh đổi
 
@@ -128,7 +134,7 @@ File `configs/ssh/10-lab-hardening.conf` đặt trong `/etc/ssh/sshd_config.d/` 
 
 **Đánh đổi `PasswordAuthentication yes`:** fail2ban chỉ phát hiện được khi có người gõ sai mật khẩu, nên nhóm giữ đăng nhập mật khẩu để trình diễn ban trực tiếp. Rủi ro là kẻ tấn công có thể dò mật khẩu `sysadmin`; được giảm nhẹ bởi `MaxAuthTries 3`, `AllowUsers`, fail2ban (3 lần sai → ban) và mật khẩu đủ dài. Cấu hình đúng chuẩn sau buổi demo là `PasswordAuthentication no`, chỉ dùng khóa.
 
-<figure class="w90"><img src="images/n1_ssh-root-log-vm1.png"><figcaption>Hình 5. Log sshd: root bị từ chối với lý do <code>not listed in AllowUsers</code>, sau đó bị ngắt do <code>MaxAuthTries</code>.</figcaption></figure>
+<figure class="w90"><img src="images/n1_ssh-root-log-vm1.png"><figcaption>Hình 8. Log sshd: root bị từ chối với lý do <code>not listed in AllowUsers</code>, sau đó bị ngắt do <code>MaxAuthTries</code>.</figcaption></figure>
 
 ### 3.3 fail2ban
 
@@ -137,15 +143,15 @@ File `configs/ssh/10-lab-hardening.conf` đặt trong `/etc/ssh/sshd_config.d/` 
 **Cơ chế:** sshd ghi `Failed password ... from <IP>` vào `/var/log/auth.log` → fail2ban dùng regex trong `filter.d/sshd.conf` trích IP và đếm → đủ 3 lần trong 10 phút thì chèn luật `REJECT` lên đầu UFW → hết 10 phút tự gỡ. **Mô phỏng tấn công:** từ VM2 dùng `sshpass` thử mật khẩu sai 5 lần; 3 lần đầu `Permission denied`, từ lần 4 `Connection refused`. Gỡ ban bằng `fail2ban-client set sshd unbanip`, VM2 kết nối lại được.
 
 <div class="pair">
-<figure><img src="images/n1_fail2ban-tan-cong.png"><figcaption>Hình 6. Tấn công dò mật khẩu từ VM2.</figcaption></figure>
-<figure><img src="images/n1_fail2ban-ban.png"><figcaption>Hình 7. IP 192.168.56.20 bị ban, UFW có luật <code>REJECT</code> trên cùng, log ghi <code>Ban</code>.</figcaption></figure>
+<figure><img src="images/n1_fail2ban-tan-cong.png"><figcaption>Hình 9. Tấn công dò mật khẩu từ VM2.</figcaption></figure>
+<figure><img src="images/n1_fail2ban-ban.png"><figcaption>Hình 10. IP 192.168.56.20 bị ban, UFW có luật <code>REJECT</code> trên cùng, log ghi <code>Ban</code>.</figcaption></figure>
 </div>
 
 ### 3.4 auditd
 
 `configs/auditd/identity.rules` (đặt trong `/etc/audit/rules.d/`, giữ được sau reboot): `-w /etc/passwd -p rwa -k identity` và `-w /etc/shadow -p rwa -k identity`. `/etc/shadow` chứa mật khẩu đã băm, `/etc/passwd` là danh sách tài khoản (sửa để tạo cửa sau). Kiểm chứng: `sudo cat /etc/shadow` rồi `ausearch -k identity`. Sự kiện ghi `proctitle=cat /etc/shadow`, `uid=root` nhưng **`auid=sysadmin`**: auditd giữ danh tính người đăng nhập ban đầu kể cả sau `sudo`, nên truy cập không thể chối. Đánh giá: `-p r` trên `/etc/passwd` sinh nhiều sự kiện vì file này được đọc liên tục; thực tế thường chỉ theo dõi `wa` cho `passwd`, nhóm giữ `rwa` theo yêu cầu đề.
 
-<figure class="w100"><img src="images/n1_auditd-shadow.png"><figcaption>Hình 8. Luật auditd đang nạp và sự kiện đọc <code>/etc/shadow</code> bằng <code>cat</code>, ghi <code>auid=sysadmin</code>.</figcaption></figure>
+<figure class="w100"><img src="images/n1_auditd-shadow.png"><figcaption>Hình 11. Luật auditd đang nạp và sự kiện đọc <code>/etc/shadow</code> bằng <code>cat</code>, ghi <code>auid=sysadmin</code>.</figcaption></figure>
 
 ### 3.5 Lynis và các mục đã khắc phục
 
@@ -168,7 +174,7 @@ So sánh hai file `lynis-report.dat` cho thấy đúng bốn mục đã biến m
 
 Cố ý không sửa: umask 027 (AUTH-9328) làm file triển khai thành 640, Nginx (`www-data`) không đọc được trang tĩnh; `kernel.modules_disabled=1` khóa nạp module, dễ làm hỏng VM; tách `/home /tmp /var` phải cài lại hệ điều hành. Các gợi ý SSH/banner/sysctl còn lại có rủi ro thấp trong lab, nhóm ưu tiên xử lý toàn bộ Warning.
 
-<figure class="w55"><img src="images/n1_lynis-sau.png"><figcaption>Hình 9. Lynis lần 2: Hardening index 67 (lần 1: 60).</figcaption></figure>
+<figure class="w55"><img src="images/n1_lynis-sau.png"><figcaption>Hình 12. Lynis lần 2: Hardening index 67 (lần 1: 60).</figcaption></figure>
 
 ### 3.6 Các lớp bảo vệ khác
 
@@ -192,11 +198,13 @@ Cố ý không sửa: umask 027 (AUTH-9328) làm file triển khai thành 640, N
 
 **Lịch chạy:** `labbackup.timer` (`OnCalendar=*-*-* 02:00:00`, `Persistent=true`) gọi `labbackup.service` (`RequiresMountsFor=/data`). Chọn timer thay cron vì chạy bù khi máy tắt lúc 02:00, không chạy khi `/data` chưa mount, và log có sẵn trong journald.
 
-<figure class="w90"><img src="images/n1_rap-06-backup-log-clean.png"><figcaption>Hình 10. Backup trên hệ thống đã ráp: kiểm dung lượng, dump 6 dòng todos, gói web, retention, rsync sang VM2 cổng 2222 với checksum khớp; VM2 có đủ hai file.</figcaption></figure>
+<figure class="w90"><img src="images/n1_rap-06-backup-log-clean.png"><figcaption>Hình 13. Backup trên hệ thống đã ráp: kiểm dung lượng, dump 6 dòng todos, gói web, retention, rsync sang VM2 cổng 2222 với checksum khớp; VM2 có đủ hai file.</figcaption></figure>
+
+<figure class="w90"><img src="images/n4_retention.png"><figcaption>Hình 14. Retention: một bản backup giả cũ 8 ngày (<code>touch -d '8 days ago'</code>) bị <code>backup.sh</code> tự xóa, bản mới được giữ.</figcaption></figure>
 
 <div class="pair">
-<figure><img src="images/n4_disk-full.png"><figcaption>Hình 11. Thiếu dung lượng: script từ chối chạy, mã 4, không để lại file.</figcaption></figure>
-<figure><img src="images/n4_dump-fail.png"><figcaption>Hình 12. <code>pg_dump</code> chết giữa chừng: dừng ở dòng lỗi, mã 1, số bản backup không đổi.</figcaption></figure>
+<figure><img src="images/n4_disk-full.png"><figcaption>Hình 15. Thiếu dung lượng: script từ chối chạy, mã 4, không để lại file.</figcaption></figure>
+<figure><img src="images/n4_dump-fail.png"><figcaption>Hình 16. <code>pg_dump</code> chết giữa chừng: dừng ở dòng lỗi, mã 1, số bản backup không đổi.</figcaption></figure>
 </div>
 
 ### 4.2 Quy trình khôi phục
@@ -205,13 +213,13 @@ Cố ý không sửa: umask 027 (AUTH-9328) làm file triển khai thành 640, N
 
 Quy trình demo (đã chạy trên hệ thống đã ráp): đếm `todos` (6) → `DROP TABLE todos` → app trả lỗi → `restore.sh -y` → đếm lại (6) → app và trình duyệt thấy lại đủ dữ liệu.
 
-<figure class="w90"><img src="images/n1_rap-06-restore.png"><figcaption>Hình 13. Khôi phục trên hệ thống đã ráp: 6 dòng → <code>DROP TABLE</code> → app báo lỗi → restore (checksum nội dung DB và hai thư mục web khớp) → 6 dòng, app trả lại đủ dữ liệu.</figcaption></figure>
+<figure class="w90"><img src="images/n1_rap-06-restore.png"><figcaption>Hình 17. Khôi phục trên hệ thống đã ráp: 6 dòng → <code>DROP TABLE</code> → app báo lỗi → restore (checksum nội dung DB và hai thư mục web khớp) → 6 dòng, app trả lại đủ dữ liệu.</figcaption></figure>
 
 ### 4.3 Bằng chứng đã kiểm thử
 
 Ngoài lần chạy trên hệ thống đã ráp, `tests/n4_backup_restore_test.sh` kiểm thử tự động **89 trường hợp, 89 PASS** trên web01: retention xóa bản quá 7 ngày mà giữ bản mới; đĩa đầy trước và **trong lúc** ghi; `pg_dump` chết, dump cụt nhưng mã 0, PostgreSQL tắt (đều dừng, không tạo bản rỗng); VM2 không tới được; từ chối file sai tên/sai checksum/hỏng gzip/thiếu-thừa file; restore **3 lần liên tiếp** với DROP, TRUNCATE, DELETE+UPDATE+INSERT; mất cả DB; restore web; restore từ VM2.
 
-<figure class="w90"><img src="images/n4_restore-db.png"><figcaption>Hình 14. Ba lần liên tiếp phá dữ liệu bằng ba cách khác nhau rồi khôi phục: số dòng và checksum nội dung đều khớp.</figcaption></figure>
+<figure class="w90"><img src="images/n4_restore-db.png"><figcaption>Hình 18. Ba lần liên tiếp phá dữ liệu bằng ba cách khác nhau rồi khôi phục: số dòng và checksum nội dung đều khớp.</figcaption></figure>
 
 ## 5. Tự động hóa
 
@@ -234,21 +242,39 @@ Mọi script có shebang `#!/usr/bin/env bash`, chú thích đầu file, `set -e
 
 Trình tự `deploy.sh`: đọc cấu hình → khóa → kiểm nguồn/đích → lưu bản trước → chuẩn bị candidate → đánh dấu `pending` → thay đích → `nginx -t` + reload hoặc restart `labapp` → xác nhận HTTP 200 (dùng `--resolve` để giữ đúng hostname/SNI). Lỗi ở bất kỳ bước nào sau khi đã thay đích thì `trap EXIT` khôi phục bản trước, xác nhận lại và **trả 1**: hệ thống đã phục hồi nhưng lần triển khai không thành công, công cụ gọi phải biết điều đó. Với app, script tự đặt code về `root:root` sau cả deploy lẫn rollback.
 
-<figure class="w90"><img src="images/n5_deploy-rollback-integrated.png"><figcaption>Hình 15. Đưa directive sai vào vhost <code>app.lab.local-ssl</code>: <code>deploy.sh</code> phát hiện lỗi, khôi phục file tốt, <code>nginx -t</code> hợp lệ và <code>/health</code> qua 443 vẫn tốt.</figcaption></figure>
+<figure class="w90"><img src="images/n5_deploy-rollback-integrated.png"><figcaption>Hình 19. Đưa directive sai vào vhost <code>app.lab.local-ssl</code>: <code>deploy.sh</code> phát hiện lỗi, khôi phục file tốt, <code>nginx -t</code> hợp lệ và <code>/health</code> qua 443 vẫn tốt.</figcaption></figure>
 
 ### 5.3 Cảnh báo
 
 `send_alert` gửi qua **msmtp** (SMTP ngoài, bí mật trong `/etc/msmtprc` quyền 600, không có trong Git), giới hạn thời gian 15 giây; SMTP lỗi thì tự chuyển sang **mail local** qua Postfix local-only (chỉ nghe loopback). Đã kiểm: thư SMTP thật tới Gmail; account SMTP trỏ sai địa chỉ thì thư chuyển sang hộp thư `sysadmin`; dừng Nginx thì `healthcheck.sh` phát hiện ba bất thường và thư cảnh báo thực sự tới hộp thư. Bài thử dừng dịch vụ được thực hiện trên một site thử riêng ở cổng 8443 để không làm gián đoạn hệ thống chính.
 
-<figure class="w90"><img src="images/n5_service-alert.png"><figcaption>Hình 16. Dừng dịch vụ: healthcheck phát hiện, cảnh báo tới hộp thư; sau khi khôi phục dịch vụ hoạt động lại.</figcaption></figure>
+<figure class="w90"><img src="images/n5_service-alert.png"><figcaption>Hình 20. Dừng dịch vụ: healthcheck phát hiện, cảnh báo tới hộp thư; sau khi khôi phục dịch vụ hoạt động lại.</figcaption></figure>
 
 ### 5.4 Kết quả shellcheck
 
-Kiểm toàn bộ `scripts/*.sh` trên web01: `bash -n` mã 0 và `shellcheck -x` **mã 0, không còn chẩn đoán nào** (output trong `report/evidence/n5_shellcheck.txt`). Các script của Người 4 cũng qua `shellcheck` sạch trong bộ kiểm thử 89 trường hợp.
+Chạy `shellcheck -x` (0.8.0) trên web01 cho **toàn bộ 13 script** của nhóm: bộ công cụ `scripts/*.sh`, ba script cài đặt trong `configs/` và hai script kiểm thử trong `tests/`. **Tất cả trả mã 0, không còn cảnh báo nào**, nên không có cảnh báo nào phải giải thích. Output đầy đủ: `report/evidence/n1_shellcheck_all.txt` (toàn bộ) và `report/evidence/n5_shellcheck.txt` (lần kiểm của Người 5, kèm `bash -n`).
 
-<figure class="w80"><img src="images/n5_shellcheck.png"><figcaption>Hình 17. Kiểm cú pháp và ShellCheck toàn bộ <code>scripts/*.sh</code>: cả hai mã thoát đều 0.</figcaption></figure>
+```text
+# Chạy trên web01 (2026-12-03 13:12:27 +0700), version: 0.8.0
+$ shellcheck -x -P scripts:SCRIPTDIR <file>
+scripts/backup.sh                  rc=0
+scripts/deploy.sh                  rc=0
+scripts/healthcheck.sh             rc=0
+scripts/lib.sh                     rc=0
+scripts/logrotate.sh               rc=0
+scripts/menu.sh                    rc=0
+scripts/restore.sh                 rc=0
+scripts/_template.sh               rc=0
+configs/ufw/setup-ufw.sh           rc=0
+configs/tls/generate-cert.sh       rc=0
+configs/postgres/setup-db.sh       rc=0
+tests/n4_backup_restore_test.sh    rc=0
+tests/n4_demo.sh                   rc=0
+```
 
-<div class="appendix">
+<figure class="w80"><img src="images/n5_shellcheck.png"><figcaption>Hình 21. Kiểm cú pháp và ShellCheck toàn bộ <code>scripts/*.sh</code>: cả hai mã thoát đều 0.</figcaption></figure>
+
+<div class="appendix" markdown="1">
 
 ## Phụ lục A. Nội dung gói nộp
 
@@ -265,6 +291,7 @@ Kiểm toàn bộ `scripts/*.sh` trên web01: `bash -n` mã 0 và `shellcheck -x
 | `app/`, `web/status/` | Mã nguồn ứng dụng, `app.env.example`, `init.sql`, trang tĩnh status |
 | `tests/` | `n4_backup_restore_test.sh` (89 ca), `n4_demo.sh` |
 | `report/lynis/` | Output và `lynis-report.dat` hai lần chạy Lynis |
+| `report/evidence/` | Output shellcheck toàn bộ script; bằng chứng deploy/rollback của bộ công cụ |
 
 Không có trong gói: mật khẩu thật (`app.env`, `msmtprc`), khóa riêng TLS/SSH, file máy ảo.
 
