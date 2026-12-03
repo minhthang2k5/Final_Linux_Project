@@ -57,11 +57,11 @@ Lý do từng quyết định: [report/01](report/01_tong_quan_ha_tang.md) Mục
 
 | # | Thành viên | MSSV | Vai trò | Thư mục / file phụ trách | Báo cáo |
 |---|---|---|---|---|---|
-| 1 | Minh Thắng (nhóm trưởng) | _TODO_ | Hạ tầng, mạng, gia cố hệ thống | `configs/ssh ufw fail2ban auditd`, `web/status`, VM `.ova` | [report/01](report/01_tong_quan_ha_tang.md) |
+| 1 | Trịnh Hồ Minh Thắng (nhóm trưởng) | 23120354 | Hạ tầng, mạng, gia cố hệ thống | `configs/ssh ufw fail2ban auditd`, `web/status`, VM `.ova` | [report/01](report/01_tong_quan_ha_tang.md) |
 | 2 | Nguyễn Anh Tuấn | 23120394 | Nginx, vhost, TLS | `configs/nginx`, `configs/tls` | [report/02](report/02_nginx_tls.md) |
 | 3 | Nguyễn Trọng An | 24120017 | Ứng dụng & systemd | `app/`, `configs/systemd/labapp.service` | [report/03](report/03_ung-dung-systemd.md) |
-| 4 | Minh Trí | _TODO_ | CSDL & sao lưu/khôi phục | `configs/postgres`, `scripts/backup.sh restore.sh`, `configs/systemd/labbackup.*`, `tests/n4_*` | [report/04](report/04_csdl_sao_luu.md) |
-| 5 | Võ Hữu Thắng | _TODO_ | Bộ công cụ tự động hóa & cảnh báo | `scripts/` (lib, menu, deploy, healthcheck, logrotate), `configs/labtools` | [report/05](report/05_tu_dong_hoa.md), [README_N5.md](README_N5.md) |
+| 4 | Nguyễn Trần Minh Trí | 24120471 | CSDL & sao lưu/khôi phục | `configs/postgres`, `scripts/backup.sh restore.sh`, `configs/systemd/labbackup.*`, `tests/n4_*` | [report/04](report/04_csdl_sao_luu.md) |
+| 5 | Võ Hữu Thắng | 23120355 | Bộ công cụ tự động hóa & cảnh báo | `scripts/` (lib, menu, deploy, healthcheck, logrotate), `configs/labtools` | [report/05](report/05_tu_dong_hoa.md), [README_N5.md](README_N5.md) |
 
 Ánh xạ lên ba thành phần của đề:
 
@@ -207,6 +207,7 @@ sudo cp configs/nginx/* /etc/nginx/sites-available/
 for s in app.lab.local app.lab.local-ssl status.lab.local status.lab.local-ssl; do
     sudo ln -sf "/etc/nginx/sites-available/$s" /etc/nginx/sites-enabled/
 done
+sudo rm -f /etc/nginx/sites-enabled/default      # bỏ trang "Welcome to nginx" (lộ phần mềm khi truy cập bằng IP)
 sudo bash configs/tls/generate-cert.sh
 sudo nginx -t && sudo systemctl enable --now nginx && sudo systemctl reload nginx
 curl -k https://app.lab.local/todos
