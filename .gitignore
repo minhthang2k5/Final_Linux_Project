@@ -28,3 +28,6 @@ __pycache__/
 *.pyc
 venv/
 .venv/
+
+# Bản HTML trung gian khi dựng báo cáo PDF
+report/BAO_CAO.html
